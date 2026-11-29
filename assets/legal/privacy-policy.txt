@@ -1,0 +1,151 @@
+[b]Privacy Policy — JellyChute: Freefall Racers[/b]
+Last updated: November 28, 2026
+
+This Privacy Policy explains how information is handled in JellyChute: Freefall Racers for Android.
+
+Paweł Ciepłowski is the developer and is responsible for information handled by us. For privacy questions or requests, contact pcplay.dev@gmail.com.
+
+The game's intended audience includes children under the age of 13. Information for parents and guardians is provided in Section 3.
+
+[b]1. Game progress and information stored on your device[/b]
+
+The game stores progress and preferences locally on your device. This includes:
+• Tournament results, wins, best times, and gameplay information used to adjust opponent difficulty.
+• Your credit balance, unlocked jellies and parachutes, and selected equipment.
+• Your sound and vibration preferences.
+• Completed tournament counts and recent gameplay activity used to determine advertising frequency.
+• Information about displayed advertisements, earned advertising rewards, and applicable limits.
+• Information used to schedule Google Play review requests.
+
+These records allow the game to restore progress, retain unlocked items, remember your settings, prevent duplicate advertising rewards, and manage how often advertisements and review requests appear.
+
+Recent tournament activity is stored as aggregated hourly counts covering approximately the last 14 days, rather than a detailed history of every tournament. Other progress and reward records remain locally as needed to operate these features.
+
+The game does not require a game account. We do not operate a server that receives your saved game progress or a cloud-save service.
+
+We do not request access to your contacts, microphone, camera, photos, or precise device location.
+
+Local data remains on your device until updated or removed. Clearing the application's storage or uninstalling the game normally removes its local progress and preferences. Device backup or restore features may affect whether local data is restored.
+
+Removing local game data does not delete information already processed by Google or correspondence you have sent to us.
+
+[b]2. Advertising and Google AdMob[/b]
+
+JellyChute: Freefall Racers is an ad-supported game. By choosing to play, you acknowledge that advertisements form part of the game experience and may be displayed during use, subject to applicable law and any required privacy choices.
+
+This acknowledgement is not consent to personalized advertising, tracking, or any processing that requires separate consent. Playing the game, continuing to use it, or accepting this Privacy Policy does not replace any legally required consent from you or a parent or guardian.
+
+The current Android test version integrates Google AdMob through the Google Mobile Ads SDK and uses Google's demonstration advertising units.
+
+The game supports interstitial advertisements displayed at selected breaks between completed tournaments and optional rewarded interstitial advertisements that allow you to earn in-game credits.
+
+Before an optional rewarded advertisement begins, the game explains the reward and provides an option to decline. Credits are awarded after the advertising SDK confirms that the reward was earned. Reward information is saved locally to prevent duplicate credit awards.
+
+You do not have to watch a rewarded advertisement to continue playing the core game.
+
+The advertising SDK initializes when the game starts and may request or preload advertisements before you choose to watch a rewarded advertisement. Declining a rewarded advertisement does not prevent all advertising-related communication with Google.
+
+According to Google's Mobile Ads SDK disclosures, advertising-related processing can include:
+• Your IP address, which may be used to estimate your general location.
+• App and advertisement interactions, including launches, taps, and video views.
+• Diagnostic and performance information.
+• Device or account-related identifiers, including the advertising ID and app set ID, depending on configuration and availability.
+
+Google identifies advertising, analytics, and fraud prevention as purposes for this processing and states that SDK data is encrypted in transit using TLS.
+
+The information processed depends on the SDK version, configuration, available identifiers, and applicable restrictions. Demonstration advertisements do not guarantee that no technical information is transmitted.
+
+For further information:
+[url=https://developers.google.com/admob/android/privacy/play-data-disclosure]Google Mobile Ads SDK data disclosure[/url]
+[url=https://policies.google.com/privacy]Google Privacy Policy[/url]
+[url=https://policies.google.com/technologies/partner-sites]How Google uses information from sites or apps that use its services[/url]
+[url=https://policies.google.com/technologies/ads]Google advertising information and controls[/url]
+
+[b]3. Advertising choices and children's privacy[/b]
+
+JellyChute: Freefall Racers is intended for an audience that includes children under the age of 13.
+
+The game does not ask players to provide their name, email address, date of birth, phone number, or an account to play.
+
+Game progress, credits, unlocked items, and gameplay information used to manage advertising frequency are stored locally as described in Section 1. However, the advertising SDK may automatically process technical information as described in Section 2.
+
+The absence of a game account, and the use of demonstration advertisements, do not mean that no personal information is processed.
+
+[b]Current test version[/b]
+
+The current test version does not provide an in-game age screen, parental-consent mechanism, or advertising-consent interface. Child-specific advertising protections have not yet been fully configured and verified.
+
+This Privacy Policy does not represent that these safeguards are already implemented. The current test build should not be treated as ready for public distribution to children.
+
+Before public release to the intended audience, the advertising implementation must meet applicable children's privacy requirements and Google Play Families policies. This includes appropriate treatment of children and users of unknown age, restrictions on advertising identifiers and personalized advertising, suitable advertising content, and any required age-screening or consent measures.
+
+A child's use of the game does not constitute verifiable parental consent or authorize processing that otherwise requires parental consent.
+
+[b]Choices available to players[/b]
+
+Players can choose whether to start an optional rewarded advertisement.
+
+On supported Android devices, advertising privacy settings also allow users to reset or delete their advertising ID. These settings do not necessarily stop all advertising-related technical processing.
+
+[b]Information for parents and guardians[/b]
+
+Parents or guardians may contact pcplay.dev@gmail.com to ask about the game's information practices or request access to, correction of, or deletion of a child's personal information under our control, subject to applicable law.
+
+Please provide only the information necessary to explain your request. We may need proportionate information to verify your authority and handle it.
+
+We cannot remotely access or delete locally stored game progress. Parents or guardians can remove this information through Android's application storage settings.
+
+Removing local game data does not delete information already processed by Google. Requests concerning Google's processing should be made through Google's privacy tools or contact channels.
+
+If we become aware that personal information under our control has been collected from a child contrary to applicable requirements, we will take appropriate steps to address the issue, including deletion where required.
+
+[b]4. Google Play features[/b]
+
+The Android version uses Google Play services to check for application updates and may offer an update through Google Play.
+
+The game may also offer Google's in-app review interface. Whether you submit a rating or review is your choice. Submitted ratings and reviews are handled by Google Play under Google's policies.
+
+The game stores information about review-request attempts locally. It does not receive your Google account credentials or confirmation of the rating you submitted.
+
+[b]5. Support, sharing, and international processing[/b]
+
+If you email us, we receive your email address and the information you choose to provide. We use this information to respond, provide support, or handle a privacy request.
+
+Where the GDPR applies, the legal basis for handling support correspondence is generally our legitimate interest in responding to enquiries, or compliance with a legal obligation where applicable.
+
+Where processing relies on consent, you may withdraw that consent without affecting earlier lawful processing.
+
+We retain correspondence for as long as necessary to resolve the enquiry and, where needed, comply with legal obligations or establish, exercise, or defend legal claims.
+
+Our email service providers may process this correspondence. We may also disclose information when legally required or necessary to handle legal claims.
+
+Google and our communications providers may process information outside your country, including outside the European Economic Area. Google's Privacy Policy describes its international processing and transfer safeguards.
+
+[b]6. Your rights and deletion of information[/b]
+
+Depending on applicable law, you may have rights to access, correct, erase, restrict, or object to the processing of your personal information, and to receive a portable copy where applicable.
+
+To make a request concerning information handled by us, contact pcplay.dev@gmail.com. We may request proportionate information necessary to verify and handle your request.
+
+Because saved game progress is not uploaded to us, we cannot remotely access or delete it. You can remove local game data through Android's application storage settings.
+
+Requests concerning information processed by Google should be directed through Google's privacy tools or contact channels.
+
+You may complain to your local data protection authority. In Poland, this is the President of the Personal Data Protection Office — UODO.
+
+[b]7. Security[/b]
+
+We take reasonable measures to protect information under our control. Saved game progress is stored in encrypted files within the application's local storage.
+
+However, no method of storage or transmission is completely secure.
+
+[b]8. Changes to this Privacy Policy[/b]
+
+We may update this Privacy Policy when the game or its information practices change. We will publish the revised policy and update the date above.
+
+Where required, additional notice or consent will be provided before new processing begins. Continued use of the game does not replace any consent required by applicable law.
+
+[b]9. Contact[/b]
+
+Paweł Ciepłowski
+Email: pcplay.dev@gmail.com

@@ -1,0 +1,167 @@
+{
+  "generator": "built-in image_gen",
+  "runtime_size": [
+    64,
+    64
+  ],
+  "assets": [
+    {
+      "id": "jelly_star",
+      "subject": "one pink five-point star with a creamy glossy highlight",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one pink five-point star with a creamy glossy highlight. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-be056e81-4e72-4e24-81f1-0a3a513c5bdf.png"
+    },
+    {
+      "id": "jelly_mango",
+      "subject": "one juicy golden orange mango wedge, visible green peel",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one juicy golden orange mango wedge, visible green peel. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-1bf68d36-60ae-4d79-8aa2-308b78f88d84.png"
+    },
+    {
+      "id": "jelly_bubbles",
+      "subject": "one round glossy violet soap bubble with purple rim and translucent center",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one round glossy violet soap bubble with purple rim and translucent center. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-783871ef-ed1e-40d9-9153-26fca906b680.png"
+    },
+    {
+      "id": "jelly_pickle",
+      "subject": "one round cucumber pickle slice showing pale green seeds",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one round cucumber pickle slice showing pale green seeds. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-b9953c72-4708-46b1-9f1e-05a18ebdb6f9.png"
+    },
+    {
+      "id": "jelly_cat",
+      "subject": "one small gray plush toy mouse, pink felt ears and curled string tail",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one small gray plush toy mouse, pink felt ears and curled string tail. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-b53f67ac-473e-4e5f-88f5-a555e72d3b39.png"
+    },
+    {
+      "id": "jelly_dog",
+      "subject": "one ivory dog bone",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one ivory dog bone. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-b4ef1080-34e2-497d-9c14-d4c3d677ab35.png"
+    },
+    {
+      "id": "jelly_dragon",
+      "subject": "one small orange red flame",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one small orange red flame. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-d0e1be00-fc4a-451a-8aaa-1f4498c65980.png"
+    },
+    {
+      "id": "jelly_bling",
+      "subject": "one dollar symbol encrusted with bright icy diamonds, gold edges",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one dollar symbol encrusted with bright icy diamonds, gold edges. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-b1dc5462-00f0-4fd9-8175-99ae32b534e4.png"
+    },
+    {
+      "id": "jelly_bee",
+      "subject": "one golden honeycomb chunk with three hexagonal cells",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one golden honeycomb chunk with three hexagonal cells. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-f05dbcdd-9a1c-443c-902c-b65cbbdb51ef.png"
+    },
+    {
+      "id": "jelly_unicorn",
+      "subject": "one small pastel rainbow arch",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one small pastel rainbow arch. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-8110dfdb-c7f9-497d-8599-d6baaee3ab97.png"
+    },
+    {
+      "id": "jelly_robot",
+      "subject": "one teal silver metal gear",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one teal silver metal gear. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-5ca262f6-e389-4a56-9892-fb5d6cdc849a.png"
+    },
+    {
+      "id": "jelly_ghost",
+      "subject": "one cute small icy blue ghost with two dark eyes",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one cute small icy blue ghost with two dark eyes. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-51c2c92a-dff2-4f70-b99a-e2e8d911645f.png"
+    },
+    {
+      "id": "jelly_chef",
+      "subject": "one white chef toque",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one white chef toque. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-8bc2b184-a1cf-4fc3-8019-688ac0c86201.png"
+    },
+    {
+      "id": "chute_star",
+      "subject": "one golden shooting star with short curved tail",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one golden shooting star with short curved tail. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-7f439f40-2094-4a2c-b5b5-81c4c2207d7b.png"
+    },
+    {
+      "id": "chute_sun",
+      "subject": "one warm golden sun with short rounded rays",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one warm golden sun with short rounded rays. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-aa114740-a0b3-4bf8-8e98-592899604079.png"
+    },
+    {
+      "id": "chute_cloud",
+      "subject": "one puffy cream white cloud",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one puffy cream white cloud. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-2a8063f5-a4e7-466d-918a-a4a2c9fdec72.png"
+    },
+    {
+      "id": "chute_pickle",
+      "subject": "one whole small bumpy green pickled cucumber, no slice",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one whole small bumpy green pickled cucumber, no slice. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-668436da-d905-49c0-9957-97324cd8317b.png"
+    },
+    {
+      "id": "chute_underpants",
+      "subject": "one pair of pink white polka dot underpants",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one pair of pink white polka dot underpants. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-071d3c81-3f2f-41d9-81f9-6515da582c3a.png"
+    },
+    {
+      "id": "chute_cow",
+      "subject": "one small milk carton with black cow patches, no lettering",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one small milk carton with black cow patches, no lettering. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-c024f324-4363-46d5-a5e6-1d51a0cccc78.png"
+    },
+    {
+      "id": "chute_royal",
+      "subject": "one white toilet paper roll with short curled loose end",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one white toilet paper roll with short curled loose end. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-f5241148-1c22-4919-ab56-78cce86e9053.png"
+    },
+    {
+      "id": "chute_breakfast",
+      "subject": "one sunny side up fried egg",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one sunny side up fried egg. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-7398a32c-0359-47df-8723-5119648f6e2b.png"
+    },
+    {
+      "id": "chute_patched",
+      "subject": "one colorful coral teal fabric patch with visible stitches",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one colorful coral teal fabric patch with visible stitches. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-2f17dd15-c58f-4132-a41f-69e6913f62da.png"
+    },
+    {
+      "id": "chute_disco",
+      "subject": "one silver mirror disco ball",
+      "prompt": "Edit the supplied game confetti sprite. Remove the ENTIRE gold hanging loop AND gold cap atop the sphere. Reconstruct the missing top curve of the silver mirrored disco ball with matching silver/lavender mirror tiles and dark plum outline. Final object is ONLY a perfectly round mirrored disco ball, no hanger, no cap, no gold attachments, no Christmas ornament look. Preserve hand-painted gouache texture, thick plum contour, colorful reflections, star glint, and transparent background. Center the complete round sphere on transparent canvas with clean alpha and generous margins. No text or extra objects.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-c54143f5-e429-491c-965d-9c07d06ed2d4.png",
+      "original_prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one silver mirror disco ball. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite."
+    },
+    {
+      "id": "chute_bling",
+      "subject": "one chunky gold bullion bar with warm metallic facets, no lettering",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one chunky gold bullion bar with warm metallic facets, no lettering. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-bf41c453-551f-45cf-a254-b094484a718b.png"
+    },
+    {
+      "id": "chute_cat",
+      "subject": "one friendly golden ginger cat face",
+      "prompt": "Create ONE isolated cat FACE game confetti sprite on genuinely transparent alpha background. The attached tiny emoji-like image is conceptual reference for a friendly yellow-orange cat head; create a distinctly original design, not an exact copy. Front-facing round golden ginger kitten head ONLY, no body, large triangular ears with peach interiors, three short darker orange forehead stripes, cream rounded muzzle, tiny dark plum triangular nose, happy curved smile and two round dark plum eyes with cream gleams, two bold short whiskers on each cheek. Distinctive cheek tufts and slightly tilted ear. Playful hand-painted gouache cartoon with thick dark plum #401333 outline and creamy highlights, matching JellyChute game art. Features very simple and chunky to read at 22\u201334px. Will be downsampled into a 64x64 sprite. Centered, full ears and whiskers visible, generous transparent margin. No text, border, watermark, background, shadow, extra objects.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-4c149d84-09ba-4722-bacd-0c29176bf459.png",
+      "previous_prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one pink cat paw print. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite."
+    },
+    {
+      "id": "chute_dog",
+      "subject": "one brown dog biscuit shaped like a paw print",
+      "prompt": "Use case: stylized-concept. Asset type: single transparent game confetti sprite for JellyChute. Subject: one brown dog biscuit shaped like a paw print. Style: hand-painted gouache cartoon, thick dark plum (#401333) ink contour, creamy highlights, saturated playful colors, simple bold silhouette readable at 28 pixels. One isolated object only, centered filling 75% of a square canvas with transparent margin all around. Front or slight three-quarter view. Actual transparent alpha background. No scene, no jelly characters, no words, no labels, no watermark, no extra disconnected objects, no ground shadow. Produce a standalone production sprite.",
+      "source_path": "C:\\Users\\I&P\\.codex\\generated_images\\01a22169-5fef-7cd2-b956-e5ecd18f3f8f\\exec-aa275cbe-ea17-4ec7-9aa5-65ce0d508637.png"
+    }
+  ]
+}

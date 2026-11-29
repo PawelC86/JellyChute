@@ -39,6 +39,7 @@ func busy() -> bool:
 	return preparing or own_pause or (bridge != null and bridge.isFlowActive())
 
 func safe_to_prompt() -> bool:
+	if game.ads != null and game.ads.busy(): return false
 	if not foreground or game.state != "podium" or not game.tournament_paid: return false
 	if get_tree().paused or session_seconds < 60.0 or podium_seconds < 4.0: return false
 	var updates: Node = game.updates

@@ -27,6 +27,10 @@ var sky: Texture2D
 var logo: Texture2D
 var menu_decor: Array[Texture2D] = []
 
+const JELLY_CONFETTI := ["jelly_star", "jelly_mango", "jelly_bubbles", "jelly_pickle", "jelly_cat", "jelly_dog", "jelly_dragon", "jelly_bling", "jelly_bee", "jelly_unicorn", "jelly_robot", "jelly_ghost", "jelly_chef"]
+const CHUTE_CONFETTI := ["chute_star", "chute_sun", "chute_cloud", "chute_pickle", "chute_underpants", "chute_cow", "chute_royal", "chute_breakfast", "chute_patched", "chute_disco", "chute_bling", "chute_cat", "chute_dog"]
+var confetti_textures: Dictionary = {}
+
 var bold: FontVariation
 var ui_mode := ""
 var secure_style: StyleBoxFlat
@@ -53,6 +57,8 @@ func _init(game: Node2D) -> void:
 		collection_extras.append(pieces[3])
 	for id in game.CHUTE_IDS:
 		canopies.append(load("res://assets/toon/chutes/%s.png" % id) as Texture2D)
+	for id in JELLY_CONFETTI + CHUTE_CONFETTI:
+		confetti_textures[id] = load("res://assets/toon/confetti/%s.png" % id) as Texture2D
 	props = _atlas("res://assets/toon/props.png", 3, 3)
 	landscape = load("res://assets/toon/landscape.png") as Texture2D
 	sky = load("res://assets/toon/sky.png") as Texture2D
@@ -215,10 +221,10 @@ func render() -> void:
 	if g.state == "menu":
 		render_menu()
 		return
-	if g.state in ["results", "podium"]:
+	if g.state == "podium":
 		render_celebration()
 		return
-	var flight: bool = g.state in ["race", "settle", "countdown"]
+	var flight: bool = g.state in ["race", "settle", "countdown", "results"]
 	g.draw_rect(g.responsive.background_rect(), Color("28bee0"))
 	g.draw_texture_rect(sky, g.responsive.background_rect(), false, Color.WHITE)
 	# The reference uses an open turquoise sky rather than a paper sun.
@@ -240,16 +246,22 @@ func render() -> void:
 			var x: float = g._lane_x(i)
 			pad(Vector2(x, ground), i)
 			var feet: Vector2 = g._racer_feet(i)
-			if feet.y >= 145 and feet.y < 780:
-				jelly(feet, i, true, false, g.RACER_SCALE)
+			# Clip the full sprite at the viewport, rather than culling by its feet.
+			jelly(feet, i, true, false, g.RACER_SCALE)
+			if g.state == "results" or g.racers[i].done:
+				continue
+			if feet.y >= 145 and feet.y < 730:
 				if not g.racers[i].done:
 					pill(Vector2(x, feet.y + 20), g.NAMES[i], i == 0)
 				else:
 					pill(Vector2(x, feet.y + 24), "#%d %s" % [g._ranked().find(i) + 1, g.NAMES[i]], i == 0)
 			elif feet.y < 145 and g.state != "settle":
 				pill(Vector2(x, 168), g.NAMES[i] + " ↑", i == 0)
-			elif not g.racers[i].done:
-				pill(Vector2(x, 746), g.NAMES[i] + " ↓", i == 0)
+			else:
+				var status: String = g.NAMES[i] + " ↓"
+				if g.racers[i].done:
+					status = "#%d %s ↓" % [g._ranked().find(i) + 1, g.NAMES[i]]
+				pill(Vector2(x, 746), status, i == 0)
 
 	else:
 		if g.state == "menu":
@@ -270,14 +282,43 @@ func render() -> void:
 				jelly(Vector2(95 + i * 115, 748), i, true)
 		if g.state != "menu":
 			ink_box(Rect2(27, 215, 486, 355), CREAM, 24)
-	if flight:
+	if g.state == "results":
+		draw_landing_results()
+	elif flight:
 		draw_race_hud()
 	else:
 		ink_box(Rect2(20, 20, 188, 48), CREAM, 23)
 		ink_box(Rect2(24, 782, 492, 68), CREAM, 21)
+	if flight:
+		draw_landing_cards()
 	draw_dust()
 	for p in g.particles:
 		g._star(p.pos + Vector2(0, g._ground_y()), 4, Color("edc270"))
+
+func draw_landing_results() -> void:
+	ink_box(Rect2(28, 135, 484, 110), CREAM, 24)
+	text_at(Vector2(270, 164), "ROUND %d / 3 COMPLETE" % g.round_number, 17, INK)
+	text_at(Vector2(270, 202), "THAT'S A WRAP!", 30, INK)
+	text_at(Vector2(270, 227), "FINAL PODIUM AFTER ROUND 3", 12, INK)
+
+func landing_result_alpha(elapsed: float) -> float:
+	return smoothstep(0.0, 0.4, elapsed)
+
+func draw_landing_cards() -> void:
+	var order: Array[int] = g._ranked()
+	for slot in range(4):
+		if not g.racers[slot].done:
+			continue
+		var alpha := landing_result_alpha(g.racers[slot].finish_age)
+		var top: float = g._ground_y() + 20.0
+		var x: float = g._lane_x(slot)
+		var rank: int = order.find(slot)
+		var color: Color = [Color("ffe49b"), Color("e2e9ed"), Color("efc4a0"), CREAM][rank]
+		ink_box(Rect2(x - 47, top, 94, 108), color, 16, alpha)
+		text_at(Vector2(x, top + 20), ["1ST", "2ND", "3RD", "4TH"][rank], 23, Color(INK, alpha))
+		text_at(Vector2(x, top + 44), g.NAMES[slot], 12, Color(INK, alpha))
+		text_at(Vector2(x, top + 70), "%.2f s" % g.racers[slot].time, 20, Color(INK, alpha))
+		text_at(Vector2(x, top + 92), "+%d PTS" % g.POINTS[rank] if g.racers[slot].safe else "SPLAT! +0 PTS", 11, Color(INK, alpha))
 
 func flight_cloud_y(index: int) -> float:
 	# Use the same clamped camera height as the ground and world objects.
@@ -286,18 +327,18 @@ func flight_cloud_y(index: int) -> float:
 	var start_height: float = maxf(g.start_altitude - g.CAMERA_LEAD_METRES, 0.0)
 	return fposmod(float(index * 183) - (start_height - camera_height) * g.PIXELS_PER_METRE * 0.10, 1150.0) - 80.0
 
-func ink_box(rect: Rect2, color: Color, radius: int) -> void:
+func ink_box(rect: Rect2, color: Color, radius: int, alpha: float = 1.0) -> void:
 	var style := StyleBoxFlat.new()
-	style.bg_color = color
-	style.border_color = INK
+	style.bg_color = Color(color, color.a * alpha)
+	style.border_color = Color(INK, alpha)
 	style.set_border_width_all(3 if rect.size.y > 30 else 2)
 	style.set_corner_radius_all(radius)
-	style.shadow_color = Color("40133390")
+	style.shadow_color = Color(Color("40133390"), Color("40133390").a * alpha)
 	style.shadow_offset = Vector2(1, 3)
 	style.shadow_size = 1
 	g.draw_style_box(style, rect)
 	if rect.size.y > 38:
-		g.draw_line(rect.position + Vector2(radius, 5), rect.position + Vector2(rect.size.x - radius, 5), color.lightened(0.3), 2, true)
+		g.draw_line(rect.position + Vector2(radius, 5), rect.position + Vector2(rect.size.x - radius, 5), Color(color.lightened(0.3), color.a * alpha), 2, true)
 
 func pill(center: Vector2, content: String, player: bool) -> void:
 	var width := bold.get_string_size(content, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 22
@@ -388,10 +429,14 @@ func jelly(feet: Vector2, i: int, flight: bool, hero: bool = false, size: float 
 			12: lean += sin(g.animation_time * 2.8) * 0.035
 	var root := Transform2D(lean, Vector2.ONE * size, 0, feet)
 	var body_root := root * Transform2D(0, stretch, 0, Vector2.ZERO)
-	var chute: bool = hero or (flight and r.open and not r.done)
+	var chute: bool = hero or (flight and r.open and (not r.done or r.finish_age < 0.28))
+	var chute_deploy: float = float(r.deploy)
+	if r.done:
+		# Reverse inflation from the actual opening size at touchdown.
+		chute_deploy *= 1.0 - clampf(float(r.finish_age) / 0.28, 0.0, 1.0)
 	g.draw_set_transform_matrix(root)
 	if chute:
-		chute_at(g.chute_skin(i), 1.0 if hero else float(r.deploy), clock)
+		chute_at(g.chute_skin(i), 1.0 if hero else chute_deploy, clock)
 	collection_extra(skin, clock, wind, body_root)
 	g.draw_set_transform_matrix(body_root)
 	# Cloth and ribbon roots follow the same squash/stretch as the torso.
@@ -461,10 +506,6 @@ func jelly(feet: Vector2, i: int, flight: bool, hero: bool = false, size: float 
 		for k in range(3):
 			g._star(Vector2(cos(g.animation_time * 3 + k * 2.1) * 31, -79 + sin(g.animation_time * 3 + k * 2.1) * 6), 5, Color("efd07d"))
 	g.draw_set_transform_matrix(Transform2D.IDENTITY)
-	if finished and flight:
-		var place: int = g.reaction_order().find(i)
-		var caption: String = ["1ST", "2ND", "3RD", "4TH"][place] if r.safe else "SPLAT"
-		pill(feet + Vector2(0, 20), caption, i == 0)
 
 # Short glances with pauses read as reactions rather than constantly rolling eyes.
 func recap_gaze(rank: int, time: float) -> Vector2:
@@ -743,6 +784,7 @@ func configure_shop_portraits() -> void:
 		g.ui.add_child(clip)
 		shop_portrait_clips.append(clip)
 		var buy := Button.new()
+		buy.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		buy.name = "ShopBuy%d" % index
 		buy.position = Vector2(56 + (slot % 3) * 152, 446 + floori(slot / 3.0) * 200)
 		buy.size = Vector2(120, 27)
@@ -762,6 +804,7 @@ func configure_shop_portraits() -> void:
 	for index in range(g.CHUTE_IDS.size()):
 		var slot: int = g.CHUTE_SHOP_ORDER.find(index + 4)
 		var buy := Button.new()
+		buy.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		buy.name = "ShopChuteBuy%d" % index
 		buy.position = Vector2(56 + (slot % 3) * 152, 446 + floori(slot / 3.0) * 200)
 		buy.size = Vector2(120, 27)
@@ -793,7 +836,6 @@ func sync_ui() -> void:
 		buy.visible = shopping and g.shop_category == 0
 		buy.text = ("EQUIPPED" if g.selected_character == skin else "EQUIP") if owned else "BUY  %d" % g.CHARACTER_PRICES[skin]
 		buy.disabled = (g.selected_character == skin) if owned else g.credits < g.CHARACTER_PRICES[skin]
-		buy.tooltip_text = ("Owned" if owned else ("%d more credits needed" % (g.CHARACTER_PRICES[skin] - g.credits) if buy.disabled else "Unlock this jelly"))
 		shop_portrait_clips[index].modulate = Color.WHITE
 	for index in range(shop_chute_buttons.size()):
 		var chute := index + 4
@@ -802,7 +844,6 @@ func sync_ui() -> void:
 		buy.visible = shopping and g.shop_category == 1
 		buy.text = ("EQUIPPED" if g.selected_chute == chute else "EQUIP") if owned else "BUY  %d" % g.CHUTE_PRICES[chute]
 		buy.disabled = (g.selected_chute == chute) if owned else g.credits < g.CHUTE_PRICES[chute]
-		buy.tooltip_text = "Owned" if owned else ("%d more credits needed" % (g.CHUTE_PRICES[chute] - g.credits) if buy.disabled else "Unlock this parachute")
 	g.action.visible = not shopping
 	for i in range(g.shop_tabs.size()):
 		g.shop_tabs[i].visible = shopping
@@ -810,6 +851,7 @@ func sync_ui() -> void:
 	for button in g.menu_side_buttons:
 		button.visible = g.state == "menu"
 	g.home_button.visible = g.state != "menu"
+	g.home_button.text = "BACK" if shopping else "MENU"
 	g.home_button.position = Vector2(28, 873) if g.state in ["results", "podium"] else Vector2(438, 23)
 	g.home_button.size = Vector2(88, 56) if g.state in ["results", "podium"] else Vector2(82, 57)
 	for arrow in g.character_buttons + g.chute_buttons:
@@ -912,8 +954,9 @@ func draw_race_hud() -> void:
 	var status_width: float = bold.get_string_size(status.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 36
 	# Keep flight messages just above the action panel, below racer labels.
 	var status_top: float = g.action.position.y - 45.0
-	ink_box(Rect2(270 - status_width / 2, status_top, status_width, 29), status.color, 14)
-	text_at(Vector2(270, status_top + 14), status.text, 14, INK)
+	if g.finish_order.is_empty():
+		ink_box(Rect2(270 - status_width / 2, status_top, status_width, 29), status.color, 14)
+		text_at(Vector2(270, status_top + 14), status.text, 14, INK)
 	if g.state == "countdown" or g.jump_flash > 0:
 		draw_jump_countdown()
 
@@ -980,8 +1023,9 @@ func render_celebration() -> void:
 	var final: bool = g.state == "podium"
 	var order: Array[int] = g.reaction_order() if final else g._ranked()
 	var winner: int = order[0]
-	if final and order.find(0) in [0, 1, 2]:
+	if final:
 		draw_tournament_confetti()
+		draw_themed_confetti(winner)
 	g.draw_set_transform(Vector2(0, -g.responsive.extra_height * 0.5))
 	ink_box(Rect2(32, 24, 476, 111), CORAL, 26)
 	text_at(Vector2(270, 48), "FLIGHT CLUB CHAMPION" if final else "ROUND %d • FRESHLY LANDED" % g.round_number, 15, INK)
@@ -1004,6 +1048,68 @@ func render_celebration() -> void:
 	text_at(Vector2(270, 817), ("+%d CREDITS • TOURNAMENT COMPLETE" % g.tournament_reward) if final and g.tournament_paid else "CREDITS PAID AFTER ALL 3 ROUNDS", 13, INK)
 	text_at(Vector2(270, 842), "WINS %d   •   BEST %s" % [g.wins, g._time_text(g.best_time)] if final else "Soft landings score points. Pancakes score sympathy.", 12, INK)
 
+	if final:
+		draw_podium_credits(order)
+
+
+func draw_credit_icon(center: Vector2, radius: float = 15.0) -> void:
+	g._ellipse(center + Vector2(0, 1), Vector2.ONE * (radius + 2), INK)
+	g._ellipse(center, Vector2.ONE * radius, CORAL)
+	g.draw_arc(center, radius * 0.8, PI * 1.05, PI * 1.75, 20, Color("fff5bb"), 2, true)
+	g._star(center, radius * 0.6, INK)
+	g._star(center, radius * 0.43, Color("ffe891"))
+
+func draw_podium_credits(order: Array[int]) -> void:
+	var target := Vector2(120, 174 - g.responsive.extra_height * 0.5)
+	var time: float = g.podium_reward_time
+	var impact_time: float = time - g.PODIUM_CREDIT_IMPACT
+	var has_reward: bool = g.podium_credit_reward > 0
+	var kick := 0.0
+	var flash := 0.0
+	if has_reward and impact_time >= 0.0 and impact_time < 0.65:
+		kick = sin(impact_time * 32.0) * exp(-impact_time * 8.0)
+		flash = exp(-impact_time * 9.0)
+	# The badge absorbs the packet, squashes, then springs back into place.
+	g.draw_set_transform(target + Vector2(-kick * 5, -kick * 3), kick * 0.035, Vector2(1.0 + kick * 0.12, 1.0 - kick * 0.1))
+	ink_box(Rect2(-88, -25, 176, 50), CREAM.lerp(Color("ffe49b"), flash), 17)
+	draw_credit_icon(Vector2(-62, 0))
+	text_at(Vector2(17, -11), "CREDITS", 10, INK)
+	var content := str(g.podium_displayed_credits())
+	var size := 24
+	while size > 10 and bold.get_string_size(content, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > 110:
+		size -= 1
+	text_at(Vector2(17, 8), content, size, INK)
+	g.draw_set_transform_matrix(Transform2D.IDENTITY)
+	if not has_reward:
+		return
+	if impact_time >= 0.0 and impact_time < 0.5:
+		var burst := impact_time / 0.5
+		for ray in range(9):
+			var angle := ray * TAU / 9.0
+			var direction := Vector2(cos(angle), sin(angle))
+			var center := target + direction * (28.0 + burst * 48.0)
+			g.draw_line(center, center + direction * (11.0 * (1.0 - burst)), Color(CORAL, 1.0 - burst), 3, true)
+			g._star(center, 4.0 * (1.0 - burst), Color(CREAM, 1.0 - burst))
+	if time < 0.2 or time >= g.PODIUM_CREDIT_IMPACT:
+		return
+	# Grow from an almost invisible speck exactly over the player's score.
+	var start := Vector2(425, 634 + order.find(0) * 46)
+	var center := start
+	var packet_scale := lerpf(0.02, 0.66, smoothstep(0.2, 0.55, time))
+	var opacity := smoothstep(0.2, 0.4, time)
+	if time >= 0.95:
+		var progress := smoothstep(0.95, 2.02, time)
+		center = start.bezier_interpolate(Vector2(60, 490), target + Vector2(75, 65), target, progress)
+		packet_scale = lerpf(0.66, 1.12, progress)
+		if time > 2.02:
+			var absorb := smoothstep(2.02, g.PODIUM_CREDIT_IMPACT, time)
+			packet_scale *= 1.0 - absorb
+			opacity *= 1.0 - absorb
+	g.draw_set_transform(center, 0.0, Vector2.ONE * maxf(0.001, packet_scale))
+	ink_box(Rect2(-58, -23, 116, 46), Color("ffe49b"), 18, opacity)
+	text_at(Vector2(-14, 0), "+%d" % g.podium_credit_reward, 24, Color(INK, opacity))
+	draw_credit_icon(Vector2(35, 0), 13)
+	g.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 # Paper flutter uses no gameplay randomness.
 func draw_tournament_confetti() -> void:
@@ -1027,6 +1133,29 @@ func draw_tournament_confetti() -> void:
 			g.draw_rect(Rect2(-2.5, -5.0, 5.0, 10.0), tint)
 			g.draw_line(Vector2(-1.5, -3), Vector2(-1.5, 2), Color(1, 1, 1, fade * 0.4), 1.0, true)
 	g.draw_set_transform_matrix(Transform2D.IDENTITY)
+# Cosmetic particles use analytic motion and never consume gameplay randomness.
+func themed_confetti_motifs(winner: int) -> Array:
+	return [JELLY_CONFETTI[g.racer_skins[winner]], CHUTE_CONFETTI[g.chute_skin(winner)]]
+
+func draw_themed_confetti(winner: int) -> void:
+	var motifs := themed_confetti_motifs(winner)
+	var time: float = g.podium_dialogue_time
+	var screen: Rect2 = g.responsive.background_rect()
+	for k in range(24):
+		var phase := k * 2.39996
+		var speed := 28.0 + (k % 5) * 8.0
+		var y := fposmod(k * 139.0 + time * speed, 830.0 + screen.size.y - 960.0) + screen.position.y - 45.0
+		var x := fposmod(k * 173.0 + sin(time * (0.8 + (k % 3) * 0.13) + phase) * (12.0 + k % 4 * 5.0) + time * (3.0 + k % 4), screen.size.x + 36.0) + screen.position.x - 18.0
+		var fade := 1.0 - smoothstep(540.0, 755.0, y)
+		var size := 22.0 + (k % 4) * 4.0
+		var flutter := 0.70 + absf(cos(time * 1.6 + phase)) * 0.30
+		g.draw_set_transform(Vector2(x, y), sin(time * 0.8 + phase) * 0.55 + phase + time * (0.08 if k % 2 == 0 else -0.1), Vector2(flutter, 1.0))
+		var texture: Texture2D = confetti_textures[motifs[k % 2]]
+		var dimensions: Vector2 = texture.get_size()
+		dimensions *= size / maxf(dimensions.x, dimensions.y)
+		_sprite(texture, Rect2(-dimensions * 0.5, dimensions), Color(1, 1, 1, fade * 0.95))
+	g.draw_set_transform_matrix(Transform2D.IDENTITY)
+
 # Separate phases keep the podium readable while each jelly has its own routine.
 func podium_pose(rank: int, time: float) -> Dictionary:
 	if g.state == "results":
@@ -1318,7 +1447,7 @@ func render_shop() -> void:
 	g.draw_texture_rect(sky, g.responsive.background_rect(), false)
 	responsive_landscape(Rect2(0, 560, 540, 780))
 	g.draw_set_transform(Vector2(0, -g.responsive.extra_height * 0.5))
-	text_at(Vector2(270, 58), "JELLY SHOP", 30, INK)
+	g.draw_texture_rect(preload("res://painted_assets.gd").texture("res://assets/toon/headings/jelly-shop.png"), Rect2(150, 29, 240, 58), false)
 	ink_box(Rect2(118, 103, 304, 65), CREAM, 22)
 	var center := Vector2(153, 135)
 	g._ellipse(center, Vector2(21, 21), INK)

@@ -35,12 +35,12 @@ const OPTIMAL_LOW := 16.0
 const OPTIMAL_HIGH := 21.0
 const CHARACTER_COLORS := [Color("ff779d"), Color("ffc857"), Color("a390ff"), Color("50dbbd"), Color("f5a66b"), Color("c99157"), Color("f67b76"), Color("a56de2"), Color("f3bc38"), Color("c6a4ed"), Color("98d4ca"), Color("b9e8f4"), Color("f16b7e")]
 const CHARACTER_NAMES := ["STAR", "MANGO", "BUBBLES", "PICKLE", "SIR POUNCE", "BARKLEY", "TOASTY", "2 CHAINZ, NO BONES", "BUZZBERT", "SIR SPARKLES", "WOBBLEBOT", "BOOBERRY", "CHEF WOBBLE"]
-const CHARACTER_TRAITS := ["BORN TO SHINE", "HAPPILY CLUELESS", "DRAMA WITH STYLE", "PROFESSIONALLY CHILL", "NINE LIVES. ONE CHUTE.", "GOOD DOG. GREAT DROP.", "SMALL WINGS. BIG BRAVERY.", "SOLID GOLD. ZERO BONES.", "TOO SWEET TO STING", "RAINBOWS BEFORE GRAVITY", "SOFT BODY. SMART CIRCUITS.", "BOO! ALSO: AAAH!", "FIVE-STAR FREEFALL"]
+const CHARACTER_TRAITS := ["BORN TO SHINE", "HAPPILY CLUELESS", "DRAMA WITH STYLE", "PROFESSIONALLY CHILL", "NINE LIVES. ONE CHUTE.", "GOOD DOG. GREAT DROP.", "SMALL WINGS. BIG BRAVERY.", "TOO FLY TO LAND", "TOO SWEET TO STING", "RAINBOWS BEFORE GRAVITY", "SOFT BODY. SMART CIRCUITS.", "BOO! ALSO: AAAH!", "FIVE-STAR FREEFALL"]
 var COLORS: Array[Color] = [Color("ff779d"), Color("ffc857"), Color("a390ff"), Color("50dbbd")]
 var NAMES: Array[String] = ["YOU", "MANGO", "BUBBLES", "PICKLE"]
 var selected_character := 0
 const CHUTE_IDS := ["underpants", "cow", "royal", "breakfast", "patched", "disco", "bling", "cat", "dog"]
-const CHUTE_NAMES := ["STARFALL", "SUNNY SIDE", "CLOUD NINE", "CHECKMATE", "EMERGENCY UNDERPANTS", "HOLY COW!", "ROYAL FLUSH", "FLYING BREAKFAST", "DEFINITELY SAFE", "DISCO DROP", "BLING BLING", "PURRFECT LANDING", "WOOF WOOF"]
+const CHUTE_NAMES := ["STARFALL", "SUNNY SIDE", "CLOUD NINE", "PICKLE EXPRESS", "EMERGENCY UNDERPANTS", "HOLY COW!", "ROYAL FLUSH", "FLYING BREAKFAST", "DEFINITELY SAFE", "DISCO DROP", "BLING BLING", "PURRFECT LANDING", "WOOF WOOF"]
 const CHUTE_PRICES := [0, 0, 0, 0, 150, 150, 200, 150, 200, 200, 500, 200, 200]
 const CHUTE_SHOP_ORDER := [4, 5, 6, 7, 8, 9, 11, 10, 12]
 var selected_chute := 0
@@ -59,6 +59,9 @@ const POINTS := [10, 7, 4, 2]
 const CHARACTER_SHOP_ORDER := [4, 5, 6, 8, 9, 10, 11, 7, 12]
 const CHARACTER_PRICES := [0, 0, 0, 0, 500, 500, 300, 500, 200, 500, 300, 200, 200]
 # Earlier deployments cost time; all opponents use the player's flight physics.
+const RIVAL_SPLAT_CHANCE := 0.05
+const DOUBLE_RIVAL_SPLAT_CHANCE := 0.0005
+const RIVAL_REACTION_MAX_ALTITUDE := 35.0
 const RIVAL_DEPLOY_RANGES := [Vector2(18.6, 20.0), Vector2(17.0, 18.6), Vector2(16.0, 17.0)]
 var rival_round_form := 0.0
 const DIFFICULTY_NAMES := ["CHILL JELLIES", "WOBBLE PROS", "JELLY ACES"]
@@ -83,7 +86,11 @@ var tournament_reward := 0
 var shop_message := ""
 var displayed_career_points := 0.0
 var round_scored := false
+var feedback: Node
 var sound: AudioStreamPlayer
+var sound_enabled := true
+var vibration_enabled := false
+var options: Node
 var ui: Control
 var action: Button
 var action_hint: Label
@@ -97,6 +104,8 @@ var badge: Label
 var stats: Label
 var particles: Array[Dictionary] = []
 var dust: Array[Dictionary] = []
+var ads: Node
+var ads_data: Dictionary = {}
 var reviews: Node
 var updates: Node
 var review_data: Dictionary = {}
@@ -109,11 +118,16 @@ var jump_flash := 0.0
 var hat_rotor_angle := 0.0
 var hat_rotor_speed := 1.2
 var dialogue_rng := RandomNumberGenerator.new()
+const PODIUM_CREDIT_IMPACT := 2.12
+const PODIUM_CREDIT_COUNT_DURATION := 0.8
+var podium_reward_time := 0.0
+var podium_credit_start := 0
+var podium_credit_reward := 0
 var podium_dialogue_time := 0.0
 var podium_speaker := 0
 var podium_line := ""
 var previous_podium_lines: Array[String] = ["", "", ""]
-const PLATFORM_SIGNS := ["CERTIFIED BAD IDEA", "NO REFUNDS AFTER JUMP", "GRAVITY TESTED DAILY", "LEAVE DIGNITY HERE", "MIND THE VERY BIG STEP", "FLYING IS JUST FALLING", "PLEASE WOBBLE SAFELY", "ZERO FLIGHT EXPERIENCE", "CHUTES SOLD SEPARATELY", "DO NOT FEED THE CLOUDS", "NEXT FLOOR: THE FLOOR", "INSPECTED BY A PIGEON"]
+const PLATFORM_SIGNS := ["CERTIFIED BAD IDEA", "NO REFUNDS AFTER JUMP", "GRAVITY TESTED DAILY", "LEAVE DIGNITY HERE", "MIND THE VERY BIG STEP", "FLYING IS JUST FALLING", "PLEASE WOBBLE SAFELY", "ZERO FLIGHT EXPERIENCE", "CHUTES SOLD SEPARATELY", "DO NOT FEED THE CLOUDS", "NEXT FLOOR: THE FLOOR", "INSPECTED BY A PIGEON", "MIND THE LACK OF STAIRS", "JELLY SIDE UP", "PLEASE FALL RESPONSIBLY", "THE FLOOR IS EXPECTING YOU", "NO BONES. STILL NERVOUS.", "TRUST ISSUES? TRY GRAVITY.", "YOUR LEGS ARE OPTIONAL", "WOBBLE NOW. PANIC LATER.", "THIS COUNTS AS CARDIO", "DOWN IS THE EASY PART", "LANDING SOLD SEPARATELY", "KEEP ARMS INSIDE THE JELLY", "PLEASE REMAIN MOSTLY SOLID", "FALLING WITH CONFIDENCE SINCE TODAY", "ONE SMALL STEP. LONG STORY."]
 var platform_sign := "CERTIFIED BAD IDEA"
 const PLACE_JOKES := [
 	["ALL HAIL THE WOBBLE!", "GRAVITY WORKS FOR ME!", "I ACCEPT SNACKS!", "BORN TO BOUNCE!", "MY EGO NEEDS A CHUTE!", "CROWN FITS. OBVIOUSLY.", "PLEASE HOLD YOUR GASPS!", "FIRST CLASS JELLY!", "CALL MY JELLY AGENT!", "I LANDED. YOU CLAPPED."],
@@ -151,6 +165,12 @@ func _ready() -> void:
 	responsive.update()
 	_reset_racers()
 	_menu()
+	options = preload("res://options_menu.gd").new()
+	options.name = "OptionsMenu"
+	add_child(options)
+	ads = preload("res://app_ads.gd").new()
+	ads.name = "AppAds"
+	add_child(ads)
 	reviews = preload("res://app_reviews.gd").new()
 	reviews.name = "AppReviews"
 	add_child(reviews)
@@ -173,6 +193,7 @@ func _make_ui() -> void:
 	stats = _label(25, 797, 490, 50, 17)
 	stats.add_theme_color_override("font_color", Color("fff7df"))
 	action = Button.new()
+	action.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	action.position = Vector2(30, 852)
 	action.size = Vector2(480, 84)
 	action.add_theme_font_size_override("font_size", 25)
@@ -211,31 +232,34 @@ func _make_ui() -> void:
 	action_hint.add_theme_font_size_override("font_size", 12)
 	action.add_child(action_hint)
 	home_button = Button.new()
+	home_button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	home_button.position = Vector2(438, 23)
 	home_button.size = Vector2(82, 57)
 	home_button.text = "MENU"
-	home_button.tooltip_text = "Back to main menu"
 	home_button.focus_mode = Control.FOCUS_NONE
 	home_button.mouse_filter = Control.MOUSE_FILTER_STOP
 	home_button.pressed.connect(_return_to_menu)
 	ui.add_child(home_button)
-	# Reserved menu actions: visual feedback only until options/shop are implemented.
+	# Menu shortcuts: options and shop.
 	for item in [["options", 58.0, "Options"], ["shop", 422.0, "Shop"]]:
 		var button := Button.new()
+		button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		button.name = "OptionsButton" if item[0] == "options" else "ShopButton"
 		button.position = Vector2(item[1], 746)
 		button.size = Vector2(60, 60)
 		button.icon = load("res://assets/icons/menu-%s.svg" % item[0])
 		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		button.tooltip_text = item[2]
 		button.focus_mode = Control.FOCUS_NONE
 		button.mouse_filter = Control.MOUSE_FILTER_STOP
 		ui.add_child(button)
 		menu_side_buttons.append(button)
 		if item[0] == "shop":
 			button.pressed.connect(_open_shop)
+		else:
+			button.pressed.connect(func(): options.open())
 	for category in range(2):
 		var tab := Button.new()
+		tab.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		tab.position = Vector2(28 + category * 246, 190)
 		tab.size = Vector2(238, 64)
 		tab.text = "JELLIES" if category == 0 else "PARACHUTES"
@@ -245,10 +269,10 @@ func _make_ui() -> void:
 		shop_tabs.append(tab)
 	for direction in [-1, 1]:
 		var button := Button.new()
+		button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		button.position = Vector2(42 if direction == -1 else 426, 479)
 		button.size = Vector2(72, 76)
 		button.text = "‹" if direction == -1 else "›"
-		button.tooltip_text = "Previous jelly" if direction == -1 else "Next jelly"
 		button.focus_mode = Control.FOCUS_NONE
 		button.add_theme_font_size_override("font_size", 48)
 		button.pressed.connect(_cycle_character.bind(direction))
@@ -256,10 +280,10 @@ func _make_ui() -> void:
 		character_buttons.append(button)
 	for direction in [-1, 1]:
 		var button := Button.new()
+		button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 		button.position = Vector2(42 if direction == -1 else 426, 346)
 		button.size = Vector2(72, 64)
 		button.text = "‹" if direction == -1 else "›"
-		button.tooltip_text = "Previous parachute" if direction == -1 else "Next parachute"
 		button.focus_mode = Control.FOCUS_NONE
 		button.add_theme_font_size_override("font_size", 42)
 		button.pressed.connect(_cycle_chute.bind(direction))
@@ -290,10 +314,21 @@ func _reset_racers() -> void:
 	for i in range(4):
 		racers.append({"alt": start_altitude, "speed": 0.0, "open": false,
 			"deploy": 0.0, "done": false, "safe": false, "time": 0.0,
+			"missed_pull": false,
 			"target": _rival_deploy_height(), "deploy_altitude": -1.0, "deploy_speed": 0.0, "squash": 0.0, "finish_age": 0.0})
+	_plan_rival_splats()
 	_cache_rival_plan()
 	camera_alt = start_altitude
 	race_time = 0.0
+
+# Preserve a 5% marginal crash rate without independent three-way failures.
+func _plan_rival_splats() -> void:
+	var roll := rng.randf()
+	var count := 2 if roll < DOUBLE_RIVAL_SPLAT_CHANCE else (1 if roll < 3.0 * RIVAL_SPLAT_CHANCE - DOUBLE_RIVAL_SPLAT_CHANCE else 0)
+	var candidates: Array[int] = [1, 2, 3]
+	for index in range(count):
+		var slot: int = candidates.pop_at(rng.randi_range(0, candidates.size() - 1))
+		racers[slot].missed_pull = true
 
 func _menu() -> void:
 	state = "menu"
@@ -307,6 +342,7 @@ func _menu() -> void:
 	toon_art.sync_ui()
 
 func _open_shop() -> void:
+	_feedback("ui_open")
 	state = "shop"
 	shop_category = 0
 	shop_message = ""
@@ -314,6 +350,7 @@ func _open_shop() -> void:
 	queue_redraw()
 
 func _select_shop_tab(category: int) -> void:
+	if category != shop_category: _feedback("ui_click")
 	shop_category = clampi(category, 0, 1)
 	shop_message = ""
 	toon_art.sync_ui()
@@ -396,7 +433,7 @@ func _start_round() -> void:
 	timer = 3.0
 	countdown_number = 3
 	jump_flash = 0.0
-	_tone(440.0, 0.09)
+	_feedback("countdown_3")
 	heading.text = "3"
 	detail.text = ""
 	stats.text = "You are " + CHARACTER_NAMES[selected_character]
@@ -414,7 +451,7 @@ func _deploy(i: int) -> void:
 	if i == 0:
 		_react_to_early_deployment()
 		action.text = "CHUTE OPEN!"
-		_tone(660.0, 0.12)
+		_feedback("deploy")
 
 func _process(delta: float) -> void:
 	responsive.update()
@@ -422,6 +459,8 @@ func _process(delta: float) -> void:
 		displayed_career_points = move_toward(displayed_career_points, float(credits), maxf(12.0, absf(credits - displayed_career_points) * 7.0) * delta)
 	if state in ["results", "podium"]:
 		_advance_podium_dialogue(delta)
+	if state == "podium":
+		podium_reward_time += delta
 	carousel_time = minf(CAROUSEL_DURATION, carousel_time + delta)
 	animation_time += delta
 	var rotor_target := 1.2
@@ -459,7 +498,7 @@ func _process(delta: float) -> void:
 		var digit := clampi(ceili(timer), 1, 3)
 		if digit != countdown_number:
 			countdown_number = digit
-			_tone(440.0 + (3 - digit) * 110.0, 0.09)
+			_feedback("countdown_%d" % digit)
 		heading.text = str(digit) + "..."
 		heading.scale = Vector2.ONE * (1.0 + 0.08 * fposmod(timer, 1.0))
 		heading.pivot_offset = heading.size * 0.5
@@ -470,7 +509,7 @@ func _process(delta: float) -> void:
 			heading.text = "GO!"
 			action.disabled = false
 			action.text = "OPEN PARACHUTE"
-			_tone(880.0, 0.15)
+			_feedback("go")
 	elif state == "race":
 		if finish_order.size() < racers.size():
 			race_time += delta
@@ -508,7 +547,9 @@ func _advance_racers(delta: float) -> void:
 		while remaining > 0.000001 and not r.done:
 			var step := minf(PHYSICS_STEP, remaining)
 			remaining -= step
-			if i > 0 and r.alt <= r.target:
+			# An occasional missed pull opens in the red zone, using normal crash physics.
+			var opening_target: float = minf(r.target, red_altitude - 0.5) if r.missed_pull else float(r.target)
+			if i > 0 and r.alt <= opening_target:
 				_deploy(i)
 			if r.open:
 				r.deploy = minf(1.0, r.deploy + step / 0.65)
@@ -550,14 +591,14 @@ func _land(i: int) -> void:
 			"vel": Vector2(rng.randf_range(-90, 90), rng.randf_range(-140, -30)),
 			"life": rng.randf_range(0.4, 1.0), "color": COLORS[i]})
 	if i == 0:
-		_tone(440.0 if r.safe else 100.0, 0.2)
+		_feedback("land" if r.safe else "crash")
 		if r.safe and (best_time == 0.0 or race_time < best_time):
 			best_time = race_time
 
 		# Safe racers that already landed determine our final safe placement.
 		var place := 0
 		for slot in finish_order:
-			if slot != 0 and racers[slot].safe:
+			if slot != 0 and racers[slot].safe and _finish_precedes(slot, 0):
 				place += 1
 		_record_player_round(place if r.safe else 3)
 
@@ -575,14 +616,19 @@ func _record_player_round(place: int) -> void:
 	tournament_form.append({"safe": bool(racers[0].safe), "place": clampi(place, 0, 3), "score": recent_performance.back()})
 	_save_record()
 
+func _finish_precedes(a: int, b: int) -> bool:
+	if racers[a].safe != racers[b].safe:
+		return racers[a].safe
+	var time_a := int(round(float(racers[a].time) * 100.0))
+	var time_b := int(round(float(racers[b].time) * 100.0))
+	if time_a != time_b:
+		return time_a < time_b
+	return a < b # Player occupies slot zero and wins displayed-time ties.
+
 func _ranked() -> Array[int]:
 	var order: Array[int] = []
-	for i in finish_order:
-		if racers[i].safe:
-			order.append(i)
-	for i in finish_order:
-		if not racers[i].safe:
-			order.append(i)
+	order.assign(finish_order)
+	order.sort_custom(_finish_precedes)
 	return order
 
 func _results() -> void:
@@ -590,7 +636,7 @@ func _results() -> void:
 		return
 	round_scored = true
 	state = "results"
-	_begin_podium_dialogue()
+	camera_alt = CAMERA_LEAD_METRES
 	var order := _ranked()
 	heading.add_theme_font_size_override("font_size", 39)
 	heading.text = "SMOOTH MOVES!" if racers[0].safe else "OH, CREPE!"
@@ -606,6 +652,11 @@ func _results() -> void:
 		_settle_tournament()
 	else:
 		_save_record()
+	if round_number == 3 and tournament_paid and ads != null and ads.try_show():
+		return
+	_finish_results()
+
+func _finish_results() -> void:
 	stats.text = "TOTAL POINTS   YOU %d  •  MANGO %d\nBUBBLES %d  •  PICKLE %d" % totals
 	action.text = "SHOW PODIUM" if round_number == 3 else "NEXT ROUND"
 	action.disabled = false
@@ -620,6 +671,10 @@ func _podium() -> void:
 			return order_tiebreak(a) < order_tiebreak(b)
 		return totals[a] > totals[b])
 	_settle_tournament()
+	_feedback("victory" if order[0] == 0 else "podium")
+	podium_reward_time = 0.0
+	podium_credit_reward = tournament_reward if tournament_paid else 0
+	podium_credit_start = credits - podium_credit_reward
 	heading.text = "YOU TAKE THE CROWN!" if order[0] == 0 else "%s WINS!" % NAMES[order[0]]
 	detail.text = "FLIGHT CLUB PODIUM\n\n"
 	for rank in range(4):
@@ -628,16 +683,25 @@ func _podium() -> void:
 	stats.text = "WINS  %d     •     BEST  %s" % [wins, _time_text(best_time)]
 	action.text = "ONE MORE TOURNAMENT!"
 
+func podium_displayed_credits() -> int:
+	var progress := smoothstep(PODIUM_CREDIT_IMPACT, PODIUM_CREDIT_IMPACT + PODIUM_CREDIT_COUNT_DURATION, podium_reward_time)
+	return podium_credit_start + int(round(podium_credit_reward * progress))
+
 func _settle_tournament() -> void:
 	if tournament_paid or rounds_completed != 3 or round_number != 3:
 		return
 	var reward := totals[0]
 	var old_wins := wins
 	var previous_tournaments := int(review_data.get("completed_tournaments", 0))
+	var previous_ads := ads_data.duplicate(true)
+	var previous_session: int = ads.policy.session_count if ads != null else 0
+	var previous_since: int = ads.policy.since_ad if ads != null else 0
 	var previous_streak := int(review_data.get("win_streak", 0))
 	review_data["completed_tournaments"] = previous_tournaments + 1
 	var order := reaction_order() if state == "podium" else _tournament_order()
 	review_data["win_streak"] = previous_streak + 1 if order[0] == 0 else 0
+	if ads != null:
+		ads.completed()
 	credits += reward
 	career_points += reward
 	if order[0] == 0:
@@ -646,6 +710,13 @@ func _settle_tournament() -> void:
 		tournament_paid = true
 		tournament_reward = reward
 	else:
+		ads_data = previous_ads
+		if ads != null:
+			ads.policy.data = ads_data
+			if ads.offer != null:
+				ads.offer.policy.setup(ads_data.get("rewarded", {}))
+			ads.policy.session_count = previous_session
+			ads.policy.since_ad = previous_since
 		credits -= reward
 		career_points -= reward
 		wins = old_wins
@@ -689,6 +760,7 @@ func _shop_chute_action(chute: int) -> void:
 				shop_message = "SAVE FAILED. PLEASE TRY AGAIN."
 			else:
 				shop_message = "%s UNLOCKED!" % CHUTE_NAMES[chute]
+	_feedback("purchase" if shop_message.ends_with("UNLOCKED!") else ("error" if not shop_message.is_empty() else "equip"))
 	toon_art.sync_ui()
 	queue_redraw()
 
@@ -721,6 +793,7 @@ func _shop_character_action(character: int) -> void:
 				shop_message = "SAVE FAILED. PLEASE TRY AGAIN."
 			else:
 				shop_message = "%s UNLOCKED!" % CHARACTER_NAMES[character]
+	_feedback("purchase" if shop_message.ends_with("UNLOCKED!") else ("error" if not shop_message.is_empty() else "equip"))
 	toon_art.sync_ui()
 	queue_redraw()
 
@@ -787,6 +860,8 @@ func _load_record() -> void:
 	else:
 		return
 	save_blocked = false
+	var stored_ads = config.get_value("ads", "data", {})
+	ads_data = stored_ads if stored_ads is Dictionary else {}
 	review_data.clear()
 	for key in ["completed_tournaments", "win_streak", "attempts", "last_attempt_at", "retry_after"]:
 		var value = config.get_value("reviews", key, 0)
@@ -795,6 +870,8 @@ func _load_record() -> void:
 	best_time = maxf(0.0, float(config.get_value("records", "best_time", 0.0)))
 	wins = maxi(0, int(config.get_value("records", "wins", 0)))
 	career_points = maxi(0, int(config.get_value("records", "career_points", 0)))
+	sound_enabled = bool(config.get_value("settings", "sound_enabled", true))
+	vibration_enabled = bool(config.get_value("settings", "vibration_enabled", false))
 	selected_character = clampi(int(config.get_value("settings", "character", 0)), 0, CHARACTER_NAMES.size() - 1)
 	selected_chute = clampi(int(config.get_value("settings", "chute", selected_character % 4)), 0, CHUTE_NAMES.size() - 1)
 	var chute_migration := not config.has_section_key("wallet", "owned_chutes")
@@ -844,6 +921,9 @@ func _save_record() -> Error:
 	if save_blocked:
 		return ERR_FILE_CORRUPT
 	var config := ConfigFile.new()
+	config.set_value("ads", "data", ads_data)
+	config.set_value("settings", "sound_enabled", sound_enabled)
+	config.set_value("settings", "vibration_enabled", vibration_enabled)
 	for key in review_data:
 		config.set_value("reviews", key, review_data[key])
 	config.set_value("records", "best_time", best_time)
@@ -874,22 +954,21 @@ func _save_record() -> Error:
 	return error
 
 func _make_sound() -> void:
-	sound = AudioStreamPlayer.new()
-	add_child(sound)
+	feedback = preload("res://game_feedback.gd").new()
+	feedback.name = "GameFeedback"
+	add_child(feedback)
+	sound = feedback.voices[0]
 
-func _tone(frequency: float, duration: float) -> void:
-	var stream := AudioStreamWAV.new()
-	stream.format = AudioStreamWAV.FORMAT_16_BITS
-	stream.mix_rate = 22050
-	var frames := int(22050 * duration)
-	var bytes := PackedByteArray()
-	bytes.resize(frames * 2)
-	for frame in range(frames):
-		var sample := sin(TAU * frequency * frame / 22050.0) * 0.18 * (1.0 - float(frame) / frames)
-		bytes.encode_s16(frame * 2, int(sample * 32767))
-	stream.data = bytes
-	sound.stream = stream
-	sound.play()
+func _feedback(event: String) -> void:
+	if feedback != null: feedback.play_event(event)
+
+func _tone(_frequency: float, _duration: float) -> void:
+	# Legacy preview entry point retained for existing verification scripts.
+	_feedback("ui_toggle")
+
+func _vibrate(duration_ms: int, amplitude: float = -1.0) -> void:
+	if vibration_enabled and OS.get_name() in ["Android", "iOS"]:
+		Input.vibrate_handheld(duration_ms, amplitude)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
@@ -898,7 +977,7 @@ func _notification(what: int) -> void:
 		_save_record()
 		get_tree().paused = true
 	elif what == NOTIFICATION_APPLICATION_RESUMED:
-		get_tree().paused = false
+		get_tree().paused = (ads != null and ads.busy()) or (options != null and options.busy())
 
 func _world_y(altitude: float, parallax: float = 1.0) -> float:
 	# Every foreground object shares the jelly's metres-to-pixels conversion.
@@ -967,8 +1046,8 @@ func live_order() -> Array[int]:
 		var category_b := 0 if rb.done and rb.safe else (2 if rb.done else 1)
 		if category_a != category_b:
 			return category_a < category_b
-		if category_a != 1 and ra.time != rb.time:
-			return ra.time < rb.time
+		if category_a != 1:
+			return _finish_precedes(a, b)
 		if category_a == 1 and ra.alt != rb.alt:
 			return ra.alt < rb.alt
 		return a < b)
@@ -1007,6 +1086,7 @@ func _select_character(character: int) -> void:
 		return
 	if selected_character != character:
 		carousel_time = 0.0
+		_feedback("browse")
 	selected_character = character
 	_assign_characters()
 	_reset_racers()
@@ -1031,6 +1111,7 @@ func _cycle_chute(direction: int) -> void:
 	for step in range(1, CHUTE_NAMES.size() + 1):
 		var candidate := posmod(selected_chute + direction * step, CHUTE_NAMES.size())
 		if owns_chute(candidate):
+			if candidate != selected_chute: _feedback("browse")
 			selected_chute = candidate
 			break
 	queue_redraw()
@@ -1050,7 +1131,8 @@ func _return_to_menu() -> void:
 	jump_flash = 0.0
 	hat_rotor_speed = 1.2
 	start_altitude = ALTITUDE
-	sound.stop()
+	feedback.stop_all()
+	_feedback("ui_back")
 	_reset_racers()
 	_menu()
 	queue_redraw()
@@ -1139,6 +1221,9 @@ func _planned_finish_time(target: float) -> float:
 	return elapsed
 
 func _react_to_early_deployment() -> void:
+	# Very early openings are player mistakes, not a cue for the pack.
+	if float(racers[0].alt) > RIVAL_REACTION_MAX_ALTITUDE:
+		return
 	var earliest := 0.0
 	for slot in range(1, 4):
 		earliest = maxf(earliest, float(racers[slot].target))

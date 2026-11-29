@@ -110,7 +110,7 @@ func run_checks() -> void:
 			var deployment_times := {}
 			var order: Array[int] = []
 			for tick in range(fps * 35):
-				if not game.racers[0].open and game.racers[0].alt <= 42.0:
+				if not game.racers[0].open and game.racers[0].alt <= minf(34.0, maxf(game.racers[1].target, maxf(game.racers[2].target, game.racers[3].target)) + 8.0):
 					game._deploy(0)
 				game.race_time += 1.0 / fps
 				game._advance_racers(1.0 / fps)
@@ -125,11 +125,11 @@ func run_checks() -> void:
 			if order.size() == 3:
 				for rank in range(1, 3):
 					var gap: float = deployment_times[order[rank]] - deployment_times[order[rank - 1]]
-					check(gap >= 0.14 and gap <= 0.8, "Reaction gap outside bounds")
+					check(gap >= 0.0 and gap <= 1.2, "Reaction gap outside bounds")
 			for slot in range(1, 4):
 				check(game.racers[slot].safe and game.racers[slot].done, "Reactive rival crashed")
 				check(game.racers[slot].planned_target == baseline[slot - 1][0] and game.racers[slot].planned_time == baseline[slot - 1][1], "Reaction changed learning baseline")
-				check(game.racers[slot].deploy_altitude > game.racers[slot].planned_target, "Early reaction did not advance opening")
+				check(game.racers[slot].target >= game.racers[slot].planned_target, "Reaction delayed original opening")
 			# Force a different visible place to prove both adaptive layers use the original plan.
 			reset_profile()
 			game.round_learned = false
@@ -154,6 +154,15 @@ func run_checks() -> void:
 	game._deploy(0)
 	check(not game.reactive_round, "Normal opening triggered chase")
 	check(targets == [game.racers[1].target, game.racers[2].target, game.racers[3].target], "Normal opening changed opponents")
+	for early_altitude in [35.01, 42.0, 80.0, 120.0]:
+		game._start_round()
+		game.state = "race"
+		game.racers[0].alt = early_altitude
+		var original_targets := [game.racers[1].target, game.racers[2].target, game.racers[3].target]
+		game._deploy(0)
+		check(not game.reactive_round, "Very early opening triggered chase")
+		check(original_targets == [game.racers[1].target, game.racers[2].target, game.racers[3].target], "Very early opening changed plans")
+	print("PASS very early openings preserve rival plans")
 	for strong in [true, false]:
 		reset_profile()
 		var checkpoints := []

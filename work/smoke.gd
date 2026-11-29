@@ -2,8 +2,11 @@ extends SceneTree
 func _initialize() -> void:
 	call_deferred("run_checks")
 func run_checks() -> void:
-	var save_fixture = preload("res://work/save_fixture.gd").new()
 	var game = load("res://main.tscn").instantiate()
+	game.save_path = "user://smoke-test-records.dat"
+	game.legacy_save_path = "user://smoke-test-records.cfg"
+	for path in [game.save_path, game.save_path + ".tmp", game.legacy_save_path]:
+		if FileAccess.file_exists(path): DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	root.add_child(game)
 	game.set_process(false)
 	assert(game.toon_art.logo.get_width() > 0)
@@ -90,7 +93,8 @@ func run_checks() -> void:
 	assert(game._landing_stretch(1.0, false).y < 0.3)
 	print("PASS 3-2-1 countdown, 63px/metre scale, upward world motion, crash recovery")
 	print("PASS podium/restart/no-chute zero points")
-	save_fixture.restore()
+	for path in [game.save_path, game.save_path + ".tmp", game.legacy_save_path]:
+		if FileAccess.file_exists(path): DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	game.queue_free()
 	await process_frame
 	quit()
@@ -208,20 +212,36 @@ func _check_hud(game) -> void:
 
 
 func _check_short_drop(game) -> void:
-	for trial in range(24):
-		game._start_round()
-		game.state = "race"
-		while game.racers[0].alt > game.OPTIMAL_HIGH:
-			game._process(1.0 / 120.0)
-		assert(game.race_time >= 1.18 and game.race_time <= 4.1, "Deployment zone must arrive within 1.2–4 seconds")
-		game._deploy(0)
-		while game.state == "race":
-			game._process(1.0 / 120.0)
-		assert(game.racers[0].safe, "Green zone must allow safe landing")
+	var previous_rng_state: int = game.rng.state
+	var unfinished_at_settle := 0
+	for fps in [30.0, 60.0, 120.0]:
+		# Reproduce the early-rival finish that used to fail this check.
+		game.rng.seed = 12345
+		for trial in range(24):
+			game._start_round()
+			game.state = "race"
+			while game.racers[0].alt > game.OPTIMAL_HIGH:
+				game._process(1.0 / fps)
+			assert(game.race_time >= 1.18 and game.race_time <= 4.1, "Deployment zone must arrive within 1.2–4 seconds")
+			game._deploy(0)
+			assert(game.racers[0].deploy_altitude >= game.OPTIMAL_LOW)
+			# A rival can finish first and start camera settling while the
+			# player is still airborne. Only resolved results classify landing.
+			for frame in range(int(30.0 * fps)):
+				game._process(1.0 / fps)
+				if game.state == "settle" and not game.racers[0].done:
+					unfinished_at_settle += 1
+				if game.state == "results":
+					break
+			assert(game.state == "results", "Round must resolve within 30 seconds")
+			assert(game.racers[0].done, "Check safety only after actual landing")
+			assert(game.racers[0].safe, "Green zone must allow safe landing")
+	assert(unfinished_at_settle > 0, "Exercise airborne player during camera settling")
+	game.rng.state = previous_rng_state
 	game.totals.assign([0, 0, 0, 0])
 	game._reset_racers()
 	game.state = "menu"
-	print("PASS 24 randomized 1.2–4 second drops and safe green-zone deployments")
+	print("PASS 72 deterministic short drops and resolved safe green-zone landings at 30/60/120 FPS, including airborne camera settling")
 
 
 func _check_canopy_regions(game) -> void:
@@ -270,6 +290,8 @@ func _check_character_selection(game) -> void:
 		game._deploy(0)
 		assert(game.racers[0].open and not game.racers[1].open)
 	var restarted = load("res://main.tscn").instantiate()
+	restarted.save_path = game.save_path
+	restarted.legacy_save_path = game.legacy_save_path
 	root.add_child(restarted)
 	restarted.set_process(false)
 	assert(restarted.selected_character == game.CHARACTER_NAMES.size() - 1 and restarted.racer_skins[0] == game.CHARACTER_NAMES.size() - 1)
@@ -669,6 +691,8 @@ func _check_chute_selection(game) -> void:
 	game._cycle_chute(1)
 	assert(game.selected_chute == 1, "Flight must lock appearance selection")
 	var restarted = load("res://main.tscn").instantiate()
+	restarted.save_path = game.save_path
+	restarted.legacy_save_path = game.legacy_save_path
 	root.add_child(restarted)
 	restarted.set_process(false)
 	assert(restarted.selected_character == 2 and restarted.selected_chute == 1)

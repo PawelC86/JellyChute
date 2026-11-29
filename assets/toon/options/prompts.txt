@@ -1,0 +1,9 @@
+Built-in imagegen. Style reference: assets/toon/style-reference.png. Shared style: richly hand-painted gouache, dark burgundy outlines, cream highlights, turquoise, coral and gold; true alpha, no text.
+header: tiny pink jelly on yellow/coral polka dot parachute, two cream clouds, two gold stars.
+sound: chunky gold speaker, cream cone, turquoise sound waves, coral note.
+vibration: turquoise phone with blank cream screen, coral heart, gold vibration marks.
+toggle: blank gold glossy capsule with orange lower rim.
+toggle-off: matching pale turquoise glossy capsule.
+privacy: blank warm cream capsule with small turquoise padlock on left and gold sparkle on right.
+
+privacy-small-lock: built-in imagegen edit of privacy.png; preserve button silhouette and painted texture, shrink left turquoise padlock to 55% of original size and center vertically at 12% of button width. Restore cream texture around lock; no text, transparent background.

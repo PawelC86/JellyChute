@@ -1,0 +1,210 @@
+[
+  {
+    "id": "jelly_star",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 6281
+  },
+  {
+    "id": "jelly_mango",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 5617
+  },
+  {
+    "id": "jelly_bubbles",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 8265
+  },
+  {
+    "id": "jelly_pickle",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 8652
+  },
+  {
+    "id": "jelly_cat",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 7827
+  },
+  {
+    "id": "jelly_dog",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 5037
+  },
+  {
+    "id": "jelly_dragon",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 5544
+  },
+  {
+    "id": "jelly_bling",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 6562
+  },
+  {
+    "id": "jelly_bee",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 7853
+  },
+  {
+    "id": "jelly_unicorn",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 6232
+  },
+  {
+    "id": "jelly_robot",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 9024
+  },
+  {
+    "id": "jelly_ghost",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 7342
+  },
+  {
+    "id": "jelly_chef",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 7239
+  },
+  {
+    "id": "chute_star",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 4783
+  },
+  {
+    "id": "chute_sun",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 7543
+  },
+  {
+    "id": "chute_cloud",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 5493
+  },
+  {
+    "id": "chute_pickle",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 6213
+  },
+  {
+    "id": "chute_underpants",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 6671
+  },
+  {
+    "id": "chute_cow",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 7086
+  },
+  {
+    "id": "chute_royal",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 7045
+  },
+  {
+    "id": "chute_breakfast",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 6635
+  },
+  {
+    "id": "chute_patched",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 8732
+  },
+  {
+    "id": "chute_disco",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 9056
+  },
+  {
+    "id": "chute_bling",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 5645
+  },
+  {
+    "id": "chute_cat",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 8159
+  },
+  {
+    "id": "chute_dog",
+    "size": [
+      64,
+      64
+    ],
+    "bytes": 8478
+  }
+]

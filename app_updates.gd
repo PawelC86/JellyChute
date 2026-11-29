@@ -27,6 +27,7 @@ func _process(delta: float) -> void:
 
 func poll() -> void:
 	if bridge == null: return
+	if game.options != null and game.options.busy(): return
 	if installing and bridge.didInstallFail():
 		installing = false
 		install_button.disabled = false
@@ -122,6 +123,7 @@ func add_label(parent: Control, text: String, x: float, y: float, w: float, h: f
 
 func add_button(parent: Control, text: String, y: float, color: Color) -> Button:
 	var button := Button.new()
+	button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	button.text = text
 	button.position = Vector2(30, y)
 	button.size = Vector2(400, 60)
