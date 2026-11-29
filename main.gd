@@ -86,9 +86,13 @@ var tournament_reward := 0
 var shop_message := ""
 var displayed_career_points := 0.0
 var round_scored := false
+var round_accent_played := false
 var feedback: Node
 var sound: AudioStreamPlayer
 var sound_enabled := true
+var effects_volume := 1.0
+var music_enabled := true
+var music_volume := 1.0
 var vibration_enabled := false
 var options: Node
 var ui: Control
@@ -127,6 +131,14 @@ var podium_dialogue_time := 0.0
 var podium_speaker := 0
 var podium_line := ""
 var previous_podium_lines: Array[String] = ["", "", ""]
+const RESULT_LINES := [
+	"THAT'S A WRAP!", "GRAVITY: STILL WORKS!", "JELLY HAS LANDED!", "WOBBLE WELL DONE!",
+	"NO BONES. NO PROBLEM.", "THE FLOOR SAYS HI!", "FRESHLY GROUND JELLY!", "DIGNITY SOLD SEPARATELY!",
+	"LANDING: MOSTLY LEGAL.", "PLEASE RATE YOUR FALL!", "SQUISH HAPPENS!", "ALL WOBBLES ACCOUNTED FOR!",
+	"A VERY MOVING DESSERT!", "STICK THE WOBBLE!", "THE CLOUDS MISS YOU!", "SOFT SERVE DELIVERY!",
+	"ZERO BONES WERE HARMED!", "JELLY AIRLINES THANKS YOU!", "FALLING WITH FLAVOR!", "DOWN TO JELLY BUSINESS!"
+]
+var result_line := "THAT'S A WRAP!"
 const PLATFORM_SIGNS := ["CERTIFIED BAD IDEA", "NO REFUNDS AFTER JUMP", "GRAVITY TESTED DAILY", "LEAVE DIGNITY HERE", "MIND THE VERY BIG STEP", "FLYING IS JUST FALLING", "PLEASE WOBBLE SAFELY", "ZERO FLIGHT EXPERIENCE", "CHUTES SOLD SEPARATELY", "DO NOT FEED THE CLOUDS", "NEXT FLOOR: THE FLOOR", "INSPECTED BY A PIGEON", "MIND THE LACK OF STAIRS", "JELLY SIDE UP", "PLEASE FALL RESPONSIBLY", "THE FLOOR IS EXPECTING YOU", "NO BONES. STILL NERVOUS.", "TRUST ISSUES? TRY GRAVITY.", "YOUR LEGS ARE OPTIONAL", "WOBBLE NOW. PANIC LATER.", "THIS COUNTS AS CARDIO", "DOWN IS THE EASY PART", "LANDING SOLD SEPARATELY", "KEEP ARMS INSIDE THE JELLY", "PLEASE REMAIN MOSTLY SOLID", "FALLING WITH CONFIDENCE SINCE TODAY", "ONE SMALL STEP. LONG STORY."]
 var platform_sign := "CERTIFIED BAD IDEA"
 const PLACE_JOKES := [
@@ -306,6 +318,7 @@ func _reset_racers() -> void:
 	eye_seed = dialogue_rng.randi()
 	round_learned = false
 	round_scored = false
+	round_accent_played = false
 	first_landing_time = -1.0
 	racers.clear()
 	finish_order.clear()
@@ -590,6 +603,8 @@ func _land(i: int) -> void:
 		particles.append({"pos": Vector2(_lane_x(i), -8),
 			"vel": Vector2(rng.randf_range(-90, 90), rng.randf_range(-140, -30)),
 			"life": rng.randf_range(0.4, 1.0), "color": COLORS[i]})
+	if i != 0 and feedback != null:
+		feedback.play_event("land", false)
 	if i == 0:
 		_feedback("land" if r.safe else "crash")
 		if r.safe and (best_time == 0.0 or race_time < best_time):
@@ -636,6 +651,7 @@ func _results() -> void:
 		return
 	round_scored = true
 	state = "results"
+	_roll_result_line()
 	camera_alt = CAMERA_LEAD_METRES
 	var order := _ranked()
 	heading.add_theme_font_size_override("font_size", 39)
@@ -657,6 +673,9 @@ func _results() -> void:
 	_finish_results()
 
 func _finish_results() -> void:
+	if not round_accent_played:
+		round_accent_played = true
+		feedback.play_round_accent()
 	stats.text = "TOTAL POINTS   YOU %d  •  MANGO %d\nBUBBLES %d  •  PICKLE %d" % totals
 	action.text = "SHOW PODIUM" if round_number == 3 else "NEXT ROUND"
 	action.disabled = false
@@ -872,6 +891,9 @@ func _load_record() -> void:
 	career_points = maxi(0, int(config.get_value("records", "career_points", 0)))
 	sound_enabled = bool(config.get_value("settings", "sound_enabled", true))
 	vibration_enabled = bool(config.get_value("settings", "vibration_enabled", false))
+	effects_volume = _valid_audio_volume(config.get_value("settings", "effects_volume", 1.0), 1.0)
+	music_enabled = bool(config.get_value("settings", "music_enabled", true))
+	music_volume = _valid_audio_volume(config.get_value("settings", "music_volume", 1.0), 1.0)
 	selected_character = clampi(int(config.get_value("settings", "character", 0)), 0, CHARACTER_NAMES.size() - 1)
 	selected_chute = clampi(int(config.get_value("settings", "chute", selected_character % 4)), 0, CHUTE_NAMES.size() - 1)
 	var chute_migration := not config.has_section_key("wallet", "owned_chutes")
@@ -923,6 +945,9 @@ func _save_record() -> Error:
 	var config := ConfigFile.new()
 	config.set_value("ads", "data", ads_data)
 	config.set_value("settings", "sound_enabled", sound_enabled)
+	config.set_value("settings", "effects_volume", effects_volume)
+	config.set_value("settings", "music_enabled", music_enabled)
+	config.set_value("settings", "music_volume", music_volume)
 	config.set_value("settings", "vibration_enabled", vibration_enabled)
 	for key in review_data:
 		config.set_value("reviews", key, review_data[key])
@@ -1340,3 +1365,11 @@ func _learn_player_round(place: int) -> void:
 		max_change = rates[int(learned_rounds / 3.0)] * (1.15 if target < player_skill else 1.0)
 	player_skill = clampf(move_toward(player_skill, target, max_change), 0.0, 1.0)
 	learned_rounds += 1
+func _roll_result_line() -> void:
+	var choices: Array = RESULT_LINES.filter(func(line): return line != result_line)
+	result_line = choices[dialogue_rng.randi_range(0, choices.size() - 1)]
+
+func _valid_audio_volume(value: Variant, fallback: float) -> float:
+	if (value is float or value is int) and is_finite(float(value)):
+		return clampf(float(value), 0.0, 1.0)
+	return fallback

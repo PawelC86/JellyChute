@@ -298,7 +298,10 @@ func render() -> void:
 func draw_landing_results() -> void:
 	ink_box(Rect2(28, 135, 484, 110), CREAM, 24)
 	text_at(Vector2(270, 164), "ROUND %d / 3 COMPLETE" % g.round_number, 17, INK)
-	text_at(Vector2(270, 202), "THAT'S A WRAP!", 30, INK)
+	var result_size := 30
+	while bold.get_string_size(g.result_line, HORIZONTAL_ALIGNMENT_LEFT, -1, result_size).x > 440 and result_size > 18:
+		result_size -= 1
+	text_at(Vector2(270, 202), g.result_line, result_size, INK)
 	text_at(Vector2(270, 227), "FINAL PODIUM AFTER ROUND 3", 12, INK)
 
 func landing_result_alpha(elapsed: float) -> float:

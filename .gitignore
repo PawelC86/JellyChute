@@ -59,3 +59,20 @@ Desktop.ini
 records.cfg
 records.dat
 records.dat.tmp
+
+# Local audio-generation dependencies and generated media.
+/work/music-tools/
+/work/**/*.png
+/work/**/*.png.import
+/work/**/*.wav
+/work/**/*.wav.import
+/work/**/*.ogg
+/work/**/*.ogg.import
+/work/**/*.mp4
+/work/**/*.gif
+/work/**/*.zip
+/work/*.wav
+/work/*.wav.import
+/work/*.zip
+/assets/audio/music/proposals/
+/marketing/**/*.zip

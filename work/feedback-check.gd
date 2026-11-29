@@ -24,7 +24,17 @@ func run() -> void:
 	game._process(1.01)
 	assert(heard == ["countdown_3", "countdown_2", "countdown_1", "go"])
 	assert(pulses == 0)
+	game.feedback._process(0.3)
+	assert(game.feedback.wind.playing, "Wind begins at freefall start")
+	game.sound_enabled = false
+	game.feedback.stop_all()
+	assert(not game.feedback.wind.playing)
+	game.sound_enabled = true
+	game.feedback._process(0.3)
+	assert(game.feedback.wind.playing, "Wind resumes when sound is enabled during freefall")
 	game._deploy(0)
+	game.feedback._process(0.11)
+	assert(not game.feedback.wind.playing, "Opening the chute stops wind")
 	assert(heard.back() == "deploy")
 	game.racers[0].alt = 0.0
 	game.racers[0].speed = 2.0
@@ -32,13 +42,31 @@ func run() -> void:
 	game._land(0)
 	assert(heard.back() == "land")
 	var count := heard.size()
-	game.racers[1].speed = 2.0
-	game._land(1)
-	assert(heard.size() == count, "Opponent landing must not trigger player feedback")
+	game.vibration_enabled = true
+	for i in range(1, 4):
+		game.feedback.last_haptic_at = -1000
+		game.racers[i].speed = 2.0 if i < 3 else game.TERMINAL
+		game._land(i)
+		assert(heard.back() == "land")
+	assert(heard.size() == count + 3, "Every opponent landing must play a gentle sound")
+	assert(pulses == 0, "Opponent landings must not vibrate")
+	game.vibration_enabled = false
 	game._reset_racers()
+	game.state = "race"
+	game.feedback._process(0.3)
+	assert(game.feedback.wind.playing)
 	game.racers[0].speed = game.TERMINAL
 	game._land(0)
 	assert(heard.back() == "crash")
+	game.feedback._process(0.11)
+	assert(not game.feedback.wind.playing, "Hard landing without a chute stops wind")
+	game._reset_racers()
+	game.feedback._process(0.3)
+	assert(game.feedback.wind.playing)
+	paused = true
+	game.feedback._process(0.11)
+	assert(not game.feedback.wind.playing, "Pause silences wind")
+	paused = false
 	game._return_to_menu()
 	game.feedback.last_ui_at = -1000
 	game._cycle_character(1)
@@ -69,5 +97,5 @@ func run() -> void:
 	game.free()
 	await process_frame
 	await process_frame
-	print("PASS 18 loaded clips, 3/2/1/GO, deploy, safe/crash, player-only landings, browse, independent mute/haptics, stop all voices")
+	print("PASS wind start/deploy/crash/mute/pause, 19 loaded effects, 3/2/1/GO, deploy, safe/crash, all racer landings without opponent haptics, browse, independent mute/haptics, stop all voices")
 	quit()

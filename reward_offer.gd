@@ -35,11 +35,18 @@ func available() -> bool:
 		if game.updates.bridge != null and game.updates.bridge.isFlowActive(): return false
 	return true
 
+func _centered_offer_position() -> Vector2:
+	var arrow: Button = game.character_buttons[0]
+	var options_button: Button = game.menu_side_buttons[0]
+	var gap_top := arrow.position.y + arrow.size.y
+	var gap_bottom := options_button.position.y
+	return Vector2(30, (gap_top + gap_bottom - 138.0) * 0.5)
+
 func _make_button() -> void:
 	button = Button.new()
 	button.name = "RewardedAdOffer"
 	button.flat = true
-	button.position = Vector2(30, 566)
+	button.position = _centered_offer_position()
 	button.size = Vector2(92, 138)
 	button.pivot_offset = button.size * 0.5
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -87,7 +94,7 @@ func _process(delta: float) -> void:
 	# restart the first-wave delay and repeatedly draw attention to the offer.
 	var step := minf(delta, 0.1)
 	visible_seconds += step
-	button.position = Vector2(30, 566 + game.responsive.extra_height * 0.5 + sin(visible_seconds * TAU / 3.8) * 1.8)
+	button.position = _centered_offer_position() + Vector2(0, sin(visible_seconds * TAU / 3.8) * 1.8)
 	button.rotation = deg_to_rad(1.2) * sin(visible_seconds * TAU / 5.5)
 	if visible_seconds >= next_wave_at:
 		wave_started_at = visible_seconds

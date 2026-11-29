@@ -31,10 +31,16 @@ public final class JellyChuteAdMob extends GodotPlugin {
     private volatile int impressions;
     private boolean initialized, initializing, loading, destroyed;
     private long loadedAt;
+    private boolean soundEnabled = true;
     public JellyChuteAdMob(Godot godot) { super(godot); }
     @Override public String getPluginName() { return "JellyChuteAdMob"; }
     @UsedByGodot public void setSoundEnabled(boolean enabled) {
-        main.post(() -> MobileAds.setAppMuted(!enabled));
+        main.post(() -> {
+            if (destroyed) return;
+            soundEnabled = enabled;
+            // The SDK rejects mute changes before initialization completes.
+            if (initialized) MobileAds.setAppMuted(!soundEnabled);
+        });
     }
     @UsedByGodot public boolean isAdReady() {
         return ready && SystemClock.elapsedRealtime() - loadedAt < 3600000;
@@ -51,7 +57,11 @@ public final class JellyChuteAdMob extends GodotPlugin {
         if (!initialized) {
             initializing = true;
             MobileAds.initialize(a, status -> main.post(() -> {
-                initializing = false; initialized = true; prepare(); prepareRewardedOnMain();
+                initializing = false;
+                if (!usable(a)) return;
+                initialized = true;
+                MobileAds.setAppMuted(!soundEnabled);
+                prepare(); prepareRewardedOnMain();
             }));
             return;
         }

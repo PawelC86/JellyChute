@@ -61,8 +61,14 @@ func run() -> void:
 	assert(game.ads.offer.button.position.y + game.ads.offer.button.size.y < 720)
 	for bounds in [Rect2(0,0,540,960), Rect2(0,0,540,1200), Rect2(0,0,800,960)]:
 		game.responsive.apply_bounds(bounds)
+		game.responsive.apply_ui()
 		game.ads.offer._process(0.0)
 		assert(game.ads.offer.button.position.y + game.ads.offer.button.size.y < 746 + game.responsive.extra_height * 0.5)
+		var arrow: Button = game.character_buttons[0]
+		var options_button: Button = game.menu_side_buttons[0]
+		var gap_above: float = game.ads.offer.button.position.y - arrow.position.y - arrow.size.y
+		var gap_below: float = options_button.position.y - game.ads.offer.button.position.y - game.ads.offer.button.size.y
+		assert(absf(gap_above - gap_below) <= 3.6, "Offer must be vertically centered between arrow and options")
 	game.responsive.update()
 	game.ads.offer._process(0.016)
 	var offer: Node = game.ads.offer

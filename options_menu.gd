@@ -3,6 +3,14 @@ var game: Node
 var dialog: Control
 var page := ""
 var sound_toggle: Button
+var music_toggle: Button
+var effects_slider: HSlider
+var music_slider: HSlider
+var effects_percent: Label
+var music_percent: Label
+var volume_timer: Timer
+var saved_volumes := {}
+var effects_preview_pending := false
 var vibration_toggle: Button
 var status: Label
 var policy_text: RichTextLabel
@@ -16,6 +24,11 @@ var touch_dragging := false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	game = get_parent()
+	volume_timer = Timer.new()
+	volume_timer.one_shot = true
+	volume_timer.wait_time = 0.3
+	volume_timer.timeout.connect(_save_volumes)
+	add_child(volume_timer)
 
 func busy() -> bool:
 	return is_instance_valid(dialog)
@@ -114,44 +127,128 @@ func _paint_button(control: Button, asset: String, tint: Color = Color.WHITE) ->
 func _show_options() -> void:
 	game._feedback("ui_open")
 	page = "options"
-	_base(Vector2(430, 600))
+	_base(Vector2(430, 730))
 	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 	var frame := preload("res://options_frame.gd").new()
 	frame.size = panel.size
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(frame)
-	_art("header", Rect2(110, 91, 210, 108))
 	_art("res://assets/toon/headings/options.png", Rect2(95, 24, 240, 58))
 	var close_button := _button("X", Rect2(359, 22, 46, 45), close)
 	_paint_button(close_button, "toggle")
-	_art("sound", Rect2(29, 226, 62, 62))
-	_label("SOUND", Rect2(106, 229, 165, 56), 23)
-	sound_toggle = _button("", Rect2(278, 226, 126, 61), toggle_sound)
-	_art("vibration", Rect2(29, 326, 62, 62))
-	_label("VIBRATION", Rect2(106, 329, 165, 56), 21)
-	vibration_toggle = _button("", Rect2(278, 326, 126, 61), toggle_vibration)
-	status = _label("", Rect2(28, 397, 374, 32), 13)
+	_art("header", Rect2(130, 83, 170, 85))
+	_label("MUSIC", Rect2(34, 178, 210, 52), 23)
+	music_toggle = _speaker_button(Rect2(28, 234, 60, 56), toggle_music)
+	music_percent = _label("", Rect2(329, 238, 75, 42), 18)
+	music_slider = _volume_slider("music", Rect2(108, 238, 204, 48), game.music_volume)
+	_label("SOUND EFFECTS", Rect2(34, 306, 240, 52), 21)
+	sound_toggle = _speaker_button(Rect2(28, 362, 60, 56), toggle_sound)
+	effects_percent = _label("", Rect2(329, 366, 75, 42), 18)
+	effects_slider = _volume_slider("effects", Rect2(108, 366, 204, 48), game.effects_volume)
+	_art("vibration", Rect2(29, 445, 52, 52))
+	_label("VIBRATION", Rect2(92, 445, 180, 52), 21)
+	vibration_toggle = _button("", Rect2(278, 443, 126, 56), toggle_vibration)
+	status = _label("", Rect2(28, 512, 374, 32), 13)
 	status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var privacy := _button("PRIVACY POLICY", Rect2(24, 438, 382, 65), show_privacy)
+	var privacy := _button("PRIVACY POLICY", Rect2(24, 555, 382, 65), show_privacy)
 	privacy.name = "PrivacyButton"
-	privacy.add_theme_font_size_override("font_size", 21)
-	privacy.add_theme_constant_override("outline_size", 0)
 	_paint_button(privacy, "privacy-small-lock")
-	# Keep the runtime title clear of the painted padlock at the left end.
 	for key in ["normal", "hover", "pressed"]:
 		privacy.get_theme_stylebox(key).content_margin_left = 44
 		privacy.get_theme_stylebox(key).content_margin_right = 24
-	var bottom_close := _button("CLOSE", Rect2(24, 521, 382, 54), close)
+	var bottom_close := _button("CLOSE", Rect2(24, 643, 382, 54), close)
 	bottom_close.name = "BottomClose"
 	_paint_button(bottom_close, "toggle")
 	_refresh()
-	sound_toggle.grab_focus()
+	music_toggle.grab_focus()
+
+func _speaker_button(rect: Rect2, callback: Callable) -> Button:
+	var control := _button("", rect, callback)
+	control.toggle_mode = true
+	var icon := preload("res://speaker_icon.gd").new()
+	icon.name = "SpeakerIcon"
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	control.add_child(icon)
+	icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return control
+
+func _volume_slider(kind: String, rect: Rect2, value: float) -> HSlider:
+	var slider := HSlider.new()
+	slider.name = "MusicVolume" if kind == "music" else "EffectsVolume"
+	slider.position = rect.position
+	slider.size = rect.size
+	slider.min_value = 0
+	slider.max_value = 100
+	slider.step = 1
+	slider.value = round(value * 100)
+	for key in ["slider", "grabber_area", "grabber_area_highlight"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("ffca39") if key != "slider" else Color("d6bfa0")
+		style.set_corner_radius_all(5)
+		style.content_margin_top = 5
+		style.content_margin_bottom = 5
+		slider.add_theme_stylebox_override(key, style)
+	var image := Image.create(30, 30, false, Image.FORMAT_RGBA8)
+	for y in range(30):
+		for x in range(30):
+			var distance := Vector2(x - 14.5, y - 14.5).length()
+			image.set_pixel(x, y, Color("401333") if distance <= 14 and distance > 10 else (Color("ffca39") if distance <= 10 else Color.TRANSPARENT))
+	var knob := ImageTexture.create_from_image(image)
+	for key in ["grabber", "grabber_highlight", "grabber_disabled"]: slider.add_theme_icon_override(key, knob)
+	panel.add_child(slider)
+	saved_volumes[kind] = value
+	slider.value_changed.connect(func(percent: float):
+		if kind == "music": game.music_volume = percent / 100.0
+		else:
+			game.effects_volume = percent / 100.0
+			effects_preview_pending = true
+		game.feedback.update_effects_volume()
+		_refresh()
+		volume_timer.start())
+	return slider
+
+func _save_volumes(preview: bool = true) -> void:
+	var preview_effects := effects_preview_pending and preview
+	effects_preview_pending = false
+	if saved_volumes.is_empty(): return
+	if game._save_record() != OK:
+		game.music_volume = saved_volumes.get("music", game.music_volume)
+		game.effects_volume = saved_volumes.get("effects", game.effects_volume)
+		if is_instance_valid(status): status.text = "Couldn't save. Please try again."
+	else:
+		saved_volumes = {"music": game.music_volume, "effects": game.effects_volume}
+		if is_instance_valid(status): status.text = ""
+		if preview_effects and page == "options" and busy() and game.feedback.foreground:
+			game.feedback.play_event("volume_preview", false, 6.0)
+	if page == "options" and busy(): _refresh()
+
+func toggle_music() -> void:
+	var old: bool = game.music_enabled
+	game.music_enabled = not old
+	if game._save_record() != OK:
+		game.music_enabled = old
+		status.text = "Couldn't save. Please try again."
+	else:
+		status.text = ""
+		game._feedback("ui_toggle")
+	_refresh()
 
 func _refresh() -> void:
-	for item in [[sound_toggle, game.sound_enabled], [vibration_toggle, game.vibration_enabled]]:
+	for item in [[sound_toggle, game.sound_enabled, "sound effects"], [music_toggle, game.music_enabled, "music"]]:
 		var control: Button = item[0]
-		control.text = "ON" if item[1] else "OFF"
+		control.set_pressed_no_signal(item[1])
+		control.tooltip_text = ("Mute " if item[1] else "Unmute ") + item[2]
 		_paint_button(control, "toggle" if item[1] else "toggle-off")
+		var icon = control.get_node("SpeakerIcon")
+		icon.muted = not item[1]
+		icon.queue_redraw()
+	vibration_toggle.text = "ON" if game.vibration_enabled else "OFF"
+	_paint_button(vibration_toggle, "toggle" if game.vibration_enabled else "toggle-off")
+
+	music_percent.text = "%d%%" % roundi(game.music_volume * 100)
+	effects_percent.text = "%d%%" % roundi(game.effects_volume * 100)
+	music_slider.set_value_no_signal(round(game.music_volume * 100))
+	effects_slider.set_value_no_signal(round(game.effects_volume * 100))
 
 func toggle_sound() -> void:
 	var old: bool = game.sound_enabled
@@ -162,7 +259,7 @@ func toggle_sound() -> void:
 	else:
 		status.text = ""
 		if game.sound_enabled: game._feedback("ui_toggle")
-		else: game.feedback.stop_all()
+		else: game.feedback.stop_effects()
 		if game.ads != null and game.ads.bridge != null and game.ads.bridge.has_method("setSoundEnabled"):
 			game.ads.bridge.setSoundEnabled(game.sound_enabled)
 	_refresh()
@@ -180,6 +277,7 @@ func toggle_vibration() -> void:
 	_refresh()
 
 func show_privacy() -> void:
+	_flush_volumes()
 	game._feedback("ui_click")
 	page = "privacy"
 	_base(Vector2(480, 820))
@@ -210,6 +308,7 @@ func show_privacy() -> void:
 	_button("BACK", Rect2(26, 746, 428, 52), _show_options).grab_focus()
 
 func close() -> void:
+	_flush_volumes()
 	game._feedback("ui_back")
 	if busy(): dialog.queue_free()
 	dialog = null
@@ -242,3 +341,8 @@ func _input(event: InputEvent) -> void:
 		if page == "privacy": _show_options()
 		else: close()
 		get_viewport().set_input_as_handled()
+
+func _flush_volumes() -> void:
+	if not volume_timer.is_stopped():
+		volume_timer.stop()
+		_save_volumes(false)
