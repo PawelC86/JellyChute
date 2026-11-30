@@ -39,7 +39,7 @@ func completed(at: int) -> void:
 	prune(at)
 	var key := str(int(at / 3600))
 	data.hours[key] = int(data.hours.get(key, 0)) + 1
-	data["intro_count"] = mini(4, int(data.get("intro_count", 0)) + 1)
+	data["intro_count"] = mini(5, int(data.get("intro_count", 0)) + 1)
 	session_count += 1
 	since_ad += 1
 
@@ -50,7 +50,7 @@ func eligible(at: int) -> bool:
 	prune(at)
 	if data.impressions.size() >= 6 or float(data.cooldown) > 0.0: return false
 	if not bool(data.get("intro_done", false)):
-		return int(data.get("intro_count", 0)) >= 4
+		return int(data.get("intro_count", 0)) >= 5
 	if session_ads == 0: return session_count >= 3
 	return since_ad >= (5 if session_ads == 1 else interval)
 

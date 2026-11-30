@@ -1,11 +1,11 @@
 [b]Privacy Policy — JellyChute: Freefall Racers[/b]
-Last updated: November 30, 2026
+Last updated: November 28, 2026
 
 This Privacy Policy explains how information is handled in JellyChute: Freefall Racers for Android.
 
 Paweł Ciepłowski is the developer and is responsible for information handled by us. For privacy questions or requests, contact pcplay.dev@gmail.com.
 
-The game is intended for players aged 7 and above, including children under the age of 13. Information for parents and guardians is provided in Section 3.
+The game's intended audience includes children under the age of 13. Information for parents and guardians is provided in Section 3.
 
 [b]1. Game progress and information stored on your device[/b]
 
@@ -43,13 +43,13 @@ Before an optional rewarded advertisement begins, the game explains the reward a
 
 You do not have to watch a rewarded advertisement to continue playing the core game.
 
-At startup, the game configures child-directed advertising protections and asks Google User Messaging Platform (UMP) whether ad requests are permitted. For a production advertising configuration, only then can the advertising SDK initialize and request or preload advertisements, including before you choose to watch a rewarded advertisement. The current demonstration configuration uses Google's exact sample application ID and both sample ad units; it applies the same child protections and can request Google's demonstration ads without a production UMP configuration. If this privacy check fails, advertisements remain disabled until a successful retry. Declining a rewarded advertisement does not prevent all advertising-related communication with Google.
+The advertising SDK initializes when the game starts and may request or preload advertisements before you choose to watch a rewarded advertisement. Declining a rewarded advertisement does not prevent all advertising-related communication with Google.
 
 According to Google's Mobile Ads SDK disclosures, advertising-related processing can include:
 • Your IP address, which may be used to estimate your general location.
 • App and advertisement interactions, including launches, taps, and video views.
 • Diagnostic and performance information.
-• Technical identifiers, depending on configuration and availability. This game requests child-directed treatment, disables publisher first-party advertising IDs, and removes Android advertising-ID and advertising-services permissions from its build manifest.
+• Device or account-related identifiers, including the advertising ID and app set ID, depending on configuration and availability.
 
 Google identifies advertising, analytics, and fraud prevention as purposes for this processing and states that SDK data is encrypted in transit using TLS.
 
@@ -63,7 +63,7 @@ For further information:
 
 [b]3. Advertising choices and children's privacy[/b]
 
-JellyChute: Freefall Racers is intended for players aged 7 and above. The same child-directed advertising protections apply to every player, including older players and users whose age is unknown.
+JellyChute: Freefall Racers is intended for an audience that includes children under the age of 13.
 
 The game does not ask players to provide their name, email address, date of birth, phone number, or an account to play.
 
@@ -71,17 +71,13 @@ Game progress, credits, unlocked items, and gameplay information used to manage 
 
 The absence of a game account, and the use of demonstration advertisements, do not mean that no personal information is processed.
 
-[b]Child-directed advertising for every player[/b]
+[b]Current test version[/b]
 
-The game does not collect a date of birth or ask players to prove their age. It does not offer an option to enable personalized advertising.
+The current test version does not provide an in-game age screen, parental-consent mechanism, or advertising-consent interface. Child-specific advertising protections have not yet been fully configured and verified.
 
-Before Google Mobile Ads initializes, the game sets child age treatment, disables publisher advertising personalization, requests a maximum ad content rating of G (general audiences, including families), and disables publisher first-party advertising IDs. This configures Google's advertising requests; it is not a guarantee that no technical information is processed.
+This Privacy Policy does not represent that these safeguards are already implemented. The current test build should not be treated as ready for public distribution to children.
 
-UMP receives an under-age-of-consent signal for every player. The game does not solicit adult advertising consent from children. Production ad requests are gated on UMP's current permission to request ads. The exact Google demonstration configuration described in Section 2 is the only exception. A failed privacy update leaves ads disabled; core gameplay remains available.
-
-Settings → Privacy Policy explains this protection. If UMP reports that a privacy-options entry point is required, an AD PRIVACY OPTIONS button appears there and opens Google's form. Those choices do not disable the game's child-directed protection or enable personalized advertising.
-
-The current version still uses Google's demonstration advertising IDs. Before public release, the developer must configure the production AdMob account and Google Play target audience and Data safety disclosures, verify the SDK's eligibility under the Google Play Families policies, and test the installed app's behavior. The controls described here do not by themselves certify compliance with every children's privacy requirement.
+Before public release to the intended audience, the advertising implementation must meet applicable children's privacy requirements and Google Play Families policies. This includes appropriate treatment of children and users of unknown age, restrictions on advertising identifiers and personalized advertising, suitable advertising content, and any required age-screening or consent measures.
 
 A child's use of the game does not constitute verifiable parental consent or authorize processing that otherwise requires parental consent.
 

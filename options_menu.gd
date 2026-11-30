@@ -17,7 +17,6 @@ var policy_text: RichTextLabel
 var shade: ColorRect
 var panel: Panel
 var policy_scroll: ScrollContainer
-var ad_privacy_button: Button
 var touch_index := -1
 var touch_start := Vector2.ZERO
 var touch_last := Vector2.ZERO
@@ -66,7 +65,6 @@ func _base(size: Vector2) -> void:
 func _process(_delta: float) -> void:
 	if busy():
 		game.responsive.update()
-		if page == "privacy": _layout_ad_privacy()
 
 func layout_dialog() -> void:
 	if not busy() or not is_instance_valid(panel): return
@@ -302,15 +300,13 @@ func show_privacy() -> void:
 	page = "privacy"
 	_base(Vector2(480, 820))
 	_label("PRIVACY POLICY", Rect2(26, 18, 428, 52), 28)
-	var protection := _label("CHILD PROTECTION • NO PERSONALIZED ADS", Rect2(26, 72, 428, 26), 14)
-	protection.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var scroll := ScrollContainer.new()
 	policy_scroll = scroll
 	touch_index = -1
 	touch_dragging = false
 	scroll.name = "PrivacyScroll"
-	scroll.position = Vector2(26, 114)
-	scroll.size = Vector2(428, 608)
+	scroll.position = Vector2(26, 84)
+	scroll.size = Vector2(428, 638)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	panel.add_child(scroll)
 	policy_text = RichTextLabel.new()
@@ -328,26 +324,9 @@ func show_privacy() -> void:
 		var url := str(meta)
 		if url.begins_with("https://") or url.begins_with("mailto:"): OS.shell_open(url))
 	scroll.add_child(policy_text)
-	ad_privacy_button = _button("AD PRIVACY OPTIONS", Rect2(26, 112, 428, 46), _open_ad_privacy)
-	ad_privacy_button.name = "AdPrivacyOptions"
-	_layout_ad_privacy()
 	_button("BACK", Rect2(26, 746, 428, 52), _show_options).grab_focus()
 
-func _layout_ad_privacy() -> void:
-	if not is_instance_valid(ad_privacy_button) or not is_instance_valid(policy_scroll): return
-	var bridge: Object = game.ads.bridge if game.ads != null else null
-	var required: bool = bridge != null and bridge.has_method("isPrivacyOptionsRequired") and bridge.isPrivacyOptionsRequired()
-	ad_privacy_button.visible = required
-	policy_scroll.position.y = 174 if required else 114
-	policy_scroll.size.y = 548 if required else 608
-
-func _open_ad_privacy() -> void:
-	var bridge: Object = game.ads.bridge if game.ads != null else null
-	if bridge != null and bridge.has_method("isPrivacyOptionsRequired") and bridge.isPrivacyOptionsRequired():
-		game._feedback("ui_click")
-		bridge.showPrivacyOptions()
 func close() -> void:
-	if game.ads != null and game.ads.privacy_busy(): return
 	_flush_volumes()
 	game._feedback("ui_back")
 	if busy(): dialog.queue_free()
