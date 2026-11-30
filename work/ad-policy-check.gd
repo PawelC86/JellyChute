@@ -4,7 +4,7 @@ func _initialize() -> void:
 	var at := 2000000000
 	var p = Policy.new()
 	p.setup({}, at)
-	for i in range(4): p.completed(at)
+	for i in range(3): p.completed(at)
 	assert(not p.eligible(at))
 	var restarted = Policy.new()
 	restarted.setup(p.data, at)

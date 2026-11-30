@@ -33,8 +33,11 @@ func now() -> int:
 func completed() -> void:
 	policy.completed(now())
 
+func privacy_busy() -> bool:
+	return bridge != null and bridge.has_method("isPrivacyFormActive") and bridge.isPrivacyFormActive()
+
 func busy() -> bool:
-	return presenting or (offer != null and is_instance_valid(offer.dialog)) or (game.options != null and game.options.busy())
+	return privacy_busy() or presenting or (offer != null and is_instance_valid(offer.dialog)) or (game.options != null and game.options.busy())
 
 func try_show() -> bool:
 	if busy() or bridge == null or not foreground or not policy.eligible(now()): return false

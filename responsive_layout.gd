@@ -33,6 +33,9 @@ func apply_bounds(bounds: Rect2) -> void:
 		var layer := game.ui.get_parent() as CanvasLayer
 		layer.offset = game.position
 		layer.scale = game.scale
+	if is_instance_valid(game.options): game.options.layout_dialog()
+	if is_instance_valid(game.ads) and is_instance_valid(game.ads.offer):
+		game.ads.offer.layout_dialog()
 
 func apply_ui() -> void:
 	var lower := extra_height * 0.5

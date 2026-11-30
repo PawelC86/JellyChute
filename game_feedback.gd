@@ -3,7 +3,7 @@ extends Node
 signal sound_played(event: String)
 signal haptic_requested(duration_ms: int, amplitude: float)
 const EVENTS := ["countdown_3", "countdown_2", "countdown_1", "go", "deploy", "land", "crash", "browse", "ui_click", "ui_open", "ui_back", "ui_toggle", "purchase", "equip", "error", "victory", "podium", "reward", "volume_preview"]
-const HAPTICS := {"countdown_3": [10,0.2], "countdown_2": [10,0.2], "countdown_1": [10,0.2], "go": [28,0.6], "deploy": [22,0.4], "land": [32,0.5], "crash": [70,0.8], "browse": [8,0.18], "purchase": [30,0.5], "equip": [14,0.3], "victory": [45,0.6], "reward": [45,0.6]}
+const HAPTICS := {"countdown_3": [35,0.75], "countdown_2": [35,0.75], "countdown_1": [35,0.75], "go": [110,1.0], "deploy": [90,1.0], "land": [110,1.0], "crash": [200,1.0], "browse": [25,0.7], "purchase": [100,1.0], "equip": [60,0.85], "victory": [150,1.0], "reward": [150,1.0], "vibration_test": [180,1.0]}
 var game: Node
 var voices: Array[AudioStreamPlayer] = []
 var streams: Dictionary = {}
@@ -66,18 +66,26 @@ func play_event(event: String, with_haptics: bool = true, gain_db: float = 0.0) 
 		voice.stream = streams[event]
 		voice.volume_db = -14.0 if ui else -9.0
 		if event.begins_with("countdown_") or event == "go": voice.volume_db = -14.0
-		elif event in ["land", "volume_preview"]: voice.volume_db = -5.0
+		elif event == "volume_preview": voice.volume_db = -5.0
 		voice.volume_db += gain_db
 		voice.set_meta("base_volume_db", voice.volume_db)
 		voice.volume_db += linear_to_db(maxf(game.effects_volume, 0.0001))
 		voice.pitch_scale = rng.randf_range(0.97, 1.03) if event == "browse" else 1.0
 		voice.play()
 		sound_played.emit(event)
-	if with_haptics and game.vibration_enabled and HAPTICS.has(event) and at - last_haptic_at >= 60:
-		last_haptic_at = at
-		var pattern: Array = HAPTICS[event]
-		game._vibrate(int(pattern[0]), float(pattern[1]))
-		haptic_requested.emit(int(pattern[0]), float(pattern[1]))
+	if with_haptics: _play_haptic(event)
+
+func _play_haptic(event: String, force: bool = false) -> void:
+	var at := Time.get_ticks_msec()
+	if not game.vibration_enabled or not HAPTICS.has(event): return
+	if not force and at - last_haptic_at < 60: return
+	last_haptic_at = at
+	var pattern: Array = HAPTICS[event]
+	game._vibrate(int(pattern[0]), float(pattern[1]))
+	haptic_requested.emit(int(pattern[0]), float(pattern[1]))
+
+func preview_vibration() -> void:
+	_play_haptic("vibration_test", true)
 
 func play_round_accent() -> void:
 	if not foreground or not game.music_enabled or game.music_volume <= 0.0 or game.state != "results": return

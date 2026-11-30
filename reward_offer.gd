@@ -5,6 +5,9 @@ var policy = preload("res://reward_policy.gd").new()
 var button: Button
 var digits: Array[Label] = []
 var dialog: Control
+var shade: ColorRect
+var panel: PanelContainer
+var frame: Control
 var wave_clock := -10.0
 var visible_seconds := 0.0
 var wave_started_at := -10.0
@@ -83,6 +86,7 @@ func _make_button() -> void:
 	button.hide()
 
 func _process(delta: float) -> void:
+	if is_instance_valid(dialog): game.responsive.update()
 	if ads.bridge != null: _collect_reward()
 	if celebrate_reward and not ads.presenting and ads.foreground and not get_tree().paused:
 		celebrate_reward = false
@@ -131,21 +135,18 @@ func open_dialog() -> void:
 	dialog = Control.new()
 	dialog.name = "RewardAdConfirmation"
 	dialog.process_mode = Node.PROCESS_MODE_ALWAYS
-	dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	game.ui.add_child(dialog)
-	var shade := ColorRect.new()
+	shade = ColorRect.new()
 	shade.color = Color(0.08, 0.02, 0.08, 0.7)
-	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dialog.add_child(shade)
-	var panel := PanelContainer.new()
-	panel.position = Vector2(55, 255)
+	panel = PanelContainer.new()
 	panel.size = Vector2(430, 450)
-	var frame := preload("res://options_frame.gd").new()
+	frame = preload("res://options_frame.gd").new()
 	frame.position = panel.position
 	frame.size = panel.size
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dialog.add_child(frame)
-	panel.resized.connect(func(): frame.size = panel.size)
+	panel.resized.connect(layout_dialog)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color.TRANSPARENT
 	style.border_color = Color.TRANSPARENT
@@ -201,9 +202,28 @@ func open_dialog() -> void:
 		control.add_theme_stylebox_override("pressed", game.toon_art._flight_button_style(Color("ffb86b")))
 	watch.pressed.connect(accept)
 	cancel.pressed.connect(decline)
+	game.responsive.update()
+	layout_dialog()
+	layout_dialog.call_deferred()
 	get_tree().paused = true
 	watch.grab_focus()
 
+func layout_dialog() -> void:
+	if not is_instance_valid(dialog) or not is_instance_valid(panel): return
+	var layer := game.ui.get_parent() as CanvasLayer
+	var inverse := layer.transform.affine_inverse()
+	var viewport_rect: Rect2 = inverse * game.get_viewport_rect()
+	var safe: Rect2 = inverse * game.responsive.safe_rect
+	dialog.position = viewport_rect.position
+	dialog.size = viewport_rect.size
+	shade.position = Vector2.ZERO
+	shade.size = dialog.size
+	var factor := minf(1.0, minf((safe.size.x - 32.0) / panel.size.x, (safe.size.y - 32.0) / panel.size.y))
+	panel.scale = Vector2.ONE * maxf(factor, 0.1)
+	panel.position = safe.get_center() - dialog.position - panel.size * panel.scale * 0.5
+	frame.position = panel.position
+	frame.size = panel.size
+	frame.scale = panel.scale
 func close_dialog() -> void:
 	if is_instance_valid(dialog):
 		dialog.queue_free()

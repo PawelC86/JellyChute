@@ -44,12 +44,13 @@ func run() -> void:
 	var count := heard.size()
 	game.vibration_enabled = true
 	for i in range(1, 4):
-		game.feedback.last_haptic_at = -1000
+		game.feedback.last_haptic_at = Time.get_ticks_msec()
 		game.racers[i].speed = 2.0 if i < 3 else game.TERMINAL
 		game._land(i)
 		assert(heard.back() == "land")
 	assert(heard.size() == count + 3, "Every opponent landing must play a gentle sound")
-	assert(pulses == 0, "Opponent landings must not vibrate")
+	assert(pulses == 3, "Every opponent landing must vibrate, including rapid successive impacts")
+	pulses = 0
 	game.vibration_enabled = false
 	game._reset_racers()
 	game.state = "race"
@@ -97,5 +98,5 @@ func run() -> void:
 	game.free()
 	await process_frame
 	await process_frame
-	print("PASS wind start/deploy/crash/mute/pause, 19 loaded effects, 3/2/1/GO, deploy, safe/crash, all racer landings without opponent haptics, browse, independent mute/haptics, stop all voices")
+	print("PASS wind start/deploy/crash/mute/pause, 19 loaded effects, 3/2/1/GO, deploy, safe/crash, all racer landings with opponent haptics, browse, independent mute/haptics, stop all voices")
 	quit()

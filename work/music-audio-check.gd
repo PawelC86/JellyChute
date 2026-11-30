@@ -35,7 +35,7 @@ func run() -> void:
 	assert(is_equal_approx(game.effects_volume, 0.3) and is_equal_approx(game.music_volume, 0.65))
 	game._feedback("land")
 	var voice = audio.voices[(audio.voice_index - 1) % audio.voices.size()]
-	assert(is_equal_approx(voice.volume_db, -5.0 + linear_to_db(0.3)))
+	assert(is_equal_approx(voice.volume_db, -9.0 + linear_to_db(0.3)))
 	game.options.toggle_sound()
 	preview_events.clear()
 	game.options.effects_slider.value = 25

@@ -46,7 +46,7 @@ func run_checks() -> void:
 		assert(button.visible and not button.disabled)
 		button.pressed.emit()
 		assert(game.owns_chute(chute) and game.credits == before - game.CHUTE_PRICES[chute])
-		assert(button.text == "EQUIP")
+		assert(game.selected_chute == chute and button.text == "EQUIPPED")
 		button.pressed.emit()
 		assert(game.selected_chute == chute and button.text == "EQUIPPED")
 		assert(game.credits == before - game.CHUTE_PRICES[chute])

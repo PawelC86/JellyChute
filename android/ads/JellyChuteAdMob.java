@@ -5,6 +5,9 @@ import android.content.SharedPreferences;
 import java.util.UUID;
 import com.google.android.gms.ads.rewardedinterstitial.*;
 import android.os.Handler;
+import com.google.android.ump.ConsentInformation;
+import com.google.android.ump.ConsentRequestParameters;
+import com.google.android.ump.UserMessagingPlatform;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
@@ -32,6 +35,99 @@ public final class JellyChuteAdMob extends GodotPlugin {
     private boolean initialized, initializing, loading, destroyed;
     private long loadedAt;
     private boolean soundEnabled = true;
+    private ConsentInformation consentInformation;
+    private boolean privacyUpdating;
+    private int privacyGeneration;
+    private long nextPrivacyAttemptAt;
+    private volatile boolean privacyReady, privacyOptionsRequired, privacyFormActive;
+
+    // The same child protections apply to every player, without collecting age.
+    static RequestConfiguration childRequestConfiguration() {
+        return MobileAds.getRequestConfiguration().toBuilder()
+            .setAgeRestrictedTreatment(AgeRestrictedTreatment.CHILD)
+            .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G)
+            .setPublisherPrivacyPersonalizationState(
+                RequestConfiguration.PublisherPrivacyPersonalizationState.DISABLED)
+            .build();
+    }
+    private void configureChildPrivacy() {
+        MobileAds.setRequestConfiguration(childRequestConfiguration());
+        MobileAds.putPublisherFirstPartyIdEnabled(false);
+    }
+    private boolean privacyAllowsAds() {
+        return privacyReady && !privacyFormActive && !destroyed;
+    }
+    private void refreshPrivacyState() {
+        privacyReady = consentInformation != null && consentInformation.canRequestAds();
+        privacyOptionsRequired = consentInformation != null
+            && consentInformation.getPrivacyOptionsRequirementStatus()
+                == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED;
+    }
+    private boolean usesGoogleDemoAds(Activity a) {
+        try {
+            android.content.pm.ApplicationInfo info = a.getPackageManager().getApplicationInfo(
+                a.getPackageName(), android.content.pm.PackageManager.GET_META_DATA);
+            String appId = info.metaData == null ? null
+                : info.metaData.getString("com.google.android.gms.ads.APPLICATION_ID");
+            return JellyChuteAdMode.usesGoogleDemoIds(appId, UNIT, REWARDED_UNIT);
+        } catch (android.content.pm.PackageManager.NameNotFoundException error) {
+            Log.w("JellyChuteAdMob", "Cannot verify demo application ID; using UMP", error);
+            return false;
+        }
+    }
+    private void preparePrivacy(Activity a) {
+        if (privacyUpdating || destroyed || SystemClock.elapsedRealtime() < nextPrivacyAttemptAt) return;
+        configureChildPrivacy();
+        // Demo units are not linked to a publisher account or production CMP.
+        // Never use a debug-build flag or an error fallback to permit real ads.
+        if (usesGoogleDemoAds(a)) {
+            privacyReady = true;
+            privacyOptionsRequired = false;
+            Log.i("JellyChuteAdMob", "Official Google demo ads; child protections enabled");
+            prepare();
+            return;
+        }
+        privacyUpdating = true;
+        nextPrivacyAttemptAt = SystemClock.elapsedRealtime() + 60000;
+        if (consentInformation == null) {
+            consentInformation = UserMessagingPlatform.getConsentInformation(a);
+        }
+        ConsentRequestParameters parameters = new ConsentRequestParameters.Builder()
+            .setTagForUnderAgeOfConsent(true)
+            .build();
+        consentInformation.requestConsentInfoUpdate(a, parameters, () -> {
+            privacyUpdating = false;
+            if (!usable(a)) return;
+            // Under-age treatment suppresses the adult consent solicitation.
+            refreshPrivacyState();
+            if (privacyReady) { prepare(); prepareRewardedOnMain(); }
+        }, error -> {
+            privacyUpdating = false;
+            privacyReady = false;
+            Log.w("JellyChuteAdMob", "Privacy update failed; ads stay disabled: " + error.getMessage());
+        });
+    }
+    @UsedByGodot public boolean isPrivacyOptionsRequired() { return privacyOptionsRequired; }
+    @UsedByGodot public boolean isPrivacyFormActive() { return privacyFormActive; }
+    @UsedByGodot public void showPrivacyOptions() {
+        main.post(() -> {
+            Activity a = getActivity();
+            if (!usable(a) || active || privacyFormActive || !privacyOptionsRequired) return;
+            privacyGeneration++;
+            privacyFormActive = true;
+            privacyReady = false;
+            // Never reuse a cached advertisement after privacy choices change.
+            ad = null; ready = false; rewardedAd = null; rewardedReady = false;
+            UserMessagingPlatform.showPrivacyOptionsForm(a, error -> {
+                privacyFormActive = false;
+                if (!usable(a)) return;
+                if (error != null) Log.w("JellyChuteAdMob", error.getMessage());
+                configureChildPrivacy();
+                refreshPrivacyState();
+                if (privacyReady) { prepare(); prepareRewardedOnMain(); }
+            });
+        });
+    }
     public JellyChuteAdMob(Godot godot) { super(godot); }
     @Override public String getPluginName() { return "JellyChuteAdMob"; }
     @UsedByGodot public void setSoundEnabled(boolean enabled) {
@@ -43,7 +139,7 @@ public final class JellyChuteAdMob extends GodotPlugin {
         });
     }
     @UsedByGodot public boolean isAdReady() {
-        return ready && SystemClock.elapsedRealtime() - loadedAt < 3600000;
+        return privacyAllowsAds() && ready && SystemClock.elapsedRealtime() - loadedAt < 3600000;
     }
     @UsedByGodot public boolean isFlowActive() { return active; }
     @UsedByGodot public int getImpressionCount() { return impressions; }
@@ -53,7 +149,8 @@ public final class JellyChuteAdMob extends GodotPlugin {
     @UsedByGodot public void prepareAd() { main.post(this::prepare); }
     private void prepare() {
         Activity a = getActivity();
-        if (!usable(a) || active || loading || initializing) return;
+        if (!usable(a) || active || loading || initializing || privacyFormActive) return;
+        if (!privacyAllowsAds()) { preparePrivacy(a); return; }
         if (!initialized) {
             initializing = true;
             MobileAds.initialize(a, status -> main.post(() -> {
@@ -67,10 +164,11 @@ public final class JellyChuteAdMob extends GodotPlugin {
         }
         if (isAdReady()) return;
         ad = null; ready = false; loading = true;
+        final int generation = privacyGeneration;
         InterstitialAd.load(a, UNIT, new AdRequest.Builder().build(), new InterstitialAdLoadCallback() {
             @Override public void onAdLoaded(InterstitialAd value) {
                 loading = false;
-                if (destroyed) return;
+                if (!privacyAllowsAds() || generation != privacyGeneration) return;
                 ad = value; loadedAt = SystemClock.elapsedRealtime(); ready = true;
             }
             @Override public void onAdFailedToLoad(LoadAdError error) {
@@ -99,7 +197,7 @@ public final class JellyChuteAdMob extends GodotPlugin {
     }
     @UsedByGodot public void prepareRewarded() { main.post(this::prepareRewardedOnMain); }
     @UsedByGodot public boolean isRewardedReady() {
-        return rewardedReady && pendingReward.isEmpty()
+        return privacyAllowsAds() && rewardedReady && pendingReward.isEmpty()
             && SystemClock.elapsedRealtime() - rewardedLoadedAt < 3600000;
     }
     @UsedByGodot public int getRewardedImpressionCount() { return rewardedImpressions; }
@@ -120,14 +218,16 @@ public final class JellyChuteAdMob extends GodotPlugin {
             rewardStore = a.getSharedPreferences("jellychute_ad_rewards", 0);
             pendingReward = rewardStore.getString("pending", "");
         }
+        if (!privacyAllowsAds()) { prepare(); return; }
         if (!initialized) { prepare(); return; }
         if (active || rewardedLoading || isRewardedReady() || !pendingReward.isEmpty()) return;
         rewardedAd = null; rewardedReady = false; rewardedLoading = true;
+        final int generation = privacyGeneration;
         RewardedInterstitialAd.load(a, REWARDED_UNIT, new AdRequest.Builder().build(),
             new RewardedInterstitialAdLoadCallback() {
                 @Override public void onAdLoaded(RewardedInterstitialAd value) {
                     rewardedLoading = false;
-                    if (destroyed) return;
+                    if (!privacyAllowsAds() || generation != privacyGeneration) return;
                     rewardedAd = value; rewardedLoadedAt = SystemClock.elapsedRealtime(); rewardedReady = true;
                 }
                 @Override public void onAdFailedToLoad(LoadAdError error) {
@@ -166,6 +266,6 @@ public final class JellyChuteAdMob extends GodotPlugin {
         });
     }
     @Override public void onMainDestroy() {
-        main.post(() -> { destroyed = true; rewardedAd = null; rewardedReady = false; ad = null; ready = false; active = false; });
+        main.post(() -> { destroyed = true; privacyReady = false; privacyFormActive = false; rewardedAd = null; rewardedReady = false; ad = null; ready = false; active = false; });
     }
 }

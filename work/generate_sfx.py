@@ -2,6 +2,7 @@
 from pathlib import Path
 import wave, json
 import numpy as np
+from scipy.signal import butter, sosfilt
 RATE=44100
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/'assets/audio/sfx'
@@ -35,7 +36,7 @@ for n,f in [(3,349.23),(2,392.0),(1,440.0)]:
  sounds[f'countdown_{n}']=soft_tone(.30,f,amp=.7)
 sounds['go']=mix(.44,(0,soft_tone(.38,523.25,amp=.6)),(.065,soft_tone(.34,659.25,amp=.22)))
 sounds['deploy']=mix(.36,(0,noise(.25,.5)),(.015,tone(.22,160,75,.48,5)),(.07,tone(.21,550,900,.12,4)))
-sounds['land']=mix(.30,(0,soft_tone(.26,155,105,.7)),(.04,soft_tone(.24,310,260,.12)))
+sounds['land']=mix(.30,(0,soft_tone(.24,520,380,.7)),(.025,soft_tone(.18,1040,760,.24)))
 sounds['crash']=mix(.55,(0,tone(.24,145,36,.85,4)),(0,noise(.12,.85)),(.08,tone(.27,330,65,.4,3)),(.24,tone(.24,100,45,.2,6)))
 sounds['browse']=mix(.085,(0,tone(.08,480,760,.55,5)),(.003,noise(.026,.17)))
 sounds['ui_click']=tone(.085,600,400,.45,5)
@@ -63,6 +64,15 @@ def save(path,a):
  a=np.asarray(a,dtype=float)
  a-=np.mean(a)
  a*=.62/max(float(np.max(np.abs(a))),.001)
+ # Match landing and deployment in the frequency band reproduced by phone speakers.
+ if path.stem == 'land':
+  reference=np.asarray(sounds['deploy'],dtype=float).copy()
+  reference-=np.mean(reference)
+  reference*=.62/max(float(np.max(np.abs(reference))),.001)
+  band=butter(2,[300,6000],btype='bandpass',fs=RATE,output='sos')
+  target_rms=np.sqrt(np.mean(sosfilt(band,reference)**2))
+  current_rms=np.sqrt(np.mean(sosfilt(band,a)**2))
+  a*=target_rms/max(current_rms,.001)
  a[:48]*=np.linspace(0,1,48); a[-100:]*=np.linspace(1,0,100)
  with wave.open(str(path),'wb') as w:
   w.setnchannels(1);w.setsampwidth(2);w.setframerate(RATE)

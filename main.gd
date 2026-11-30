@@ -1,5 +1,6 @@
 extends Node2D
 ## All distances are metres. Art uses uniform scaling inside a responsive portrait layout.
+const HANDHELD_HAPTICS = preload("res://handheld_haptics.gd")
 const W := 540.0
 const H := 960.0
 const JELLY_HEIGHT_METRES := 1.0
@@ -38,12 +39,14 @@ const CHARACTER_NAMES := ["STAR", "MANGO", "BUBBLES", "PICKLE", "SIR POUNCE", "B
 const CHARACTER_TRAITS := ["BORN TO SHINE", "HAPPILY CLUELESS", "DRAMA WITH STYLE", "PROFESSIONALLY CHILL", "NINE LIVES. ONE CHUTE.", "GOOD DOG. GREAT DROP.", "SMALL WINGS. BIG BRAVERY.", "TOO FLY TO LAND", "TOO SWEET TO STING", "RAINBOWS BEFORE GRAVITY", "SOFT BODY. SMART CIRCUITS.", "BOO! ALSO: AAAH!", "FIVE-STAR FREEFALL"]
 var COLORS: Array[Color] = [Color("ff779d"), Color("ffc857"), Color("a390ff"), Color("50dbbd")]
 var NAMES: Array[String] = ["YOU", "MANGO", "BUBBLES", "PICKLE"]
-var selected_character := 0
+var has_visited_shop := false
+var shop_nudge: Node
+var selected_character := 1
 const CHUTE_IDS := ["underpants", "cow", "royal", "breakfast", "patched", "disco", "bling", "cat", "dog"]
 const CHUTE_NAMES := ["STARFALL", "SUNNY SIDE", "CLOUD NINE", "PICKLE EXPRESS", "EMERGENCY UNDERPANTS", "HOLY COW!", "ROYAL FLUSH", "FLYING BREAKFAST", "DEFINITELY SAFE", "DISCO DROP", "BLING BLING", "PURRFECT LANDING", "WOOF WOOF"]
 const CHUTE_PRICES := [0, 0, 0, 0, 150, 150, 200, 150, 200, 200, 500, 200, 200]
 const CHUTE_SHOP_ORDER := [4, 5, 6, 7, 8, 9, 11, 10, 12]
-var selected_chute := 0
+var selected_chute := 1
 var owned_chutes: Array[int] = [0, 1, 2, 3]
 var chute_buttons: Array[Button] = []
 var character_confirmed := false
@@ -97,7 +100,6 @@ var vibration_enabled := false
 var options: Node
 var ui: Control
 var action: Button
-var action_hint: Label
 var home_button: Button
 var menu_side_buttons: Array[Button] = []
 var shop_tabs: Array[Button] = []
@@ -138,6 +140,21 @@ const RESULT_LINES := [
 	"A VERY MOVING DESSERT!", "STICK THE WOBBLE!", "THE CLOUDS MISS YOU!", "SOFT SERVE DELIVERY!",
 	"ZERO BONES WERE HARMED!", "JELLY AIRLINES THANKS YOU!", "FALLING WITH FLAVOR!", "DOWN TO JELLY BUSINESS!"
 ]
+const CHAMPION_LINES := [
+	"TOP OF THE WOBBLE!", "FRESHLY CROWNED JELLY!", "GOLD MEDAL. ZERO BONES.",
+	"ONE SWEET VICTORY!", "THE SKY HAS A NEW STAR!", "FIRST CLASS FREEFALL!",
+	"ALL HAIL THE WOBBLE!", "TOO SWEET TO BEAT!", "SOFT BODY. BIG WIN.",
+	"A LITTLE JELLY. A LOT OF GLORY!", "THE CROWN COMES WITH SNACKS!", "GRAVITY APPLAUDS!"
+]
+const PLAYER_CHAMPION_LINES := [
+	"YOU TAKE THE CAKE!", "YOU OWN THE SKY!", "YOUR WOBBLE. YOUR RULES.",
+	"YOU LANDED IN LEGEND!", "YOU MAKE WINNING LOOK WOBBLY!", "YOUR CROWN IS SERVED!"
+]
+const RIVAL_CHAMPION_LINES := [
+	"%s TAKES THE CAKE!", "%s OWNS THE SKY!", "%s WINS THE WOBBLE!",
+	"MAKE WAY FOR %s!", "ALL HAIL %s!", "%s GETS THE LAST SLICE!"
+]
+var champion_line := "TOP OF THE WOBBLE!"
 var result_line := "THAT'S A WRAP!"
 const PLATFORM_SIGNS := ["CERTIFIED BAD IDEA", "NO REFUNDS AFTER JUMP", "GRAVITY TESTED DAILY", "LEAVE DIGNITY HERE", "MIND THE VERY BIG STEP", "FLYING IS JUST FALLING", "PLEASE WOBBLE SAFELY", "ZERO FLIGHT EXPERIENCE", "CHUTES SOLD SEPARATELY", "DO NOT FEED THE CLOUDS", "NEXT FLOOR: THE FLOOR", "INSPECTED BY A PIGEON", "MIND THE LACK OF STAIRS", "JELLY SIDE UP", "PLEASE FALL RESPONSIBLY", "THE FLOOR IS EXPECTING YOU", "NO BONES. STILL NERVOUS.", "TRUST ISSUES? TRY GRAVITY.", "YOUR LEGS ARE OPTIONAL", "WOBBLE NOW. PANIC LATER.", "THIS COUNTS AS CARDIO", "DOWN IS THE EASY PART", "LANDING SOLD SEPARATELY", "KEEP ARMS INSIDE THE JELLY", "PLEASE REMAIN MOSTLY SOLID", "FALLING WITH CONFIDENCE SINCE TODAY", "ONE SMALL STEP. LONG STORY."]
 var platform_sign := "CERTIFIED BAD IDEA"
@@ -189,6 +206,9 @@ func _ready() -> void:
 	updates = preload("res://app_updates.gd").new()
 	updates.name = "AppUpdates"
 	add_child(updates)
+	shop_nudge = preload("res://shop_nudge.gd").new()
+	shop_nudge.name = "ShopNudge"
+	add_child(shop_nudge)
 
 func _make_ui() -> void:
 	var layer := CanvasLayer.new()
@@ -232,17 +252,6 @@ func _make_ui() -> void:
 	action.add_theme_color_override("font_pressed_color", Color("30344f"))
 	action.pressed.connect(_action)
 	ui.add_child(action)
-	action_hint = Label.new()
-	action_hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	action_hint.offset_left = 12
-	action_hint.offset_right = -12
-	action_hint.offset_top = -29
-	action_hint.offset_bottom = -9
-	action_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	action_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	action_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	action_hint.add_theme_font_size_override("font_size", 12)
-	action.add_child(action_hint)
 	home_button = Button.new()
 	home_button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
 	home_button.position = Vector2(438, 23)
@@ -355,6 +364,9 @@ func _menu() -> void:
 	toon_art.sync_ui()
 
 func _open_shop() -> void:
+	if not has_visited_shop:
+		has_visited_shop = true
+		_save_record()
 	_feedback("ui_open")
 	state = "shop"
 	shop_category = 0
@@ -605,6 +617,7 @@ func _land(i: int) -> void:
 			"life": rng.randf_range(0.4, 1.0), "color": COLORS[i]})
 	if i != 0 and feedback != null:
 		feedback.play_event("land", false)
+		feedback._play_haptic("land" if r.safe else "crash", true)
 	if i == 0:
 		_feedback("land" if r.safe else "crash")
 		if r.safe and (best_time == 0.0 or race_time < best_time):
@@ -681,6 +694,7 @@ func _finish_results() -> void:
 	action.disabled = false
 
 func _podium() -> void:
+	var entering_podium := state != "podium"
 	state = "podium"
 	_begin_podium_dialogue()
 	heading.add_theme_font_size_override("font_size", 36)
@@ -694,6 +708,8 @@ func _podium() -> void:
 	podium_reward_time = 0.0
 	podium_credit_reward = tournament_reward if tournament_paid else 0
 	podium_credit_start = credits - podium_credit_reward
+	if entering_podium:
+		_roll_champion_line(order[0])
 	heading.text = "YOU TAKE THE CROWN!" if order[0] == 0 else "%s WINS!" % NAMES[order[0]]
 	detail.text = "FLIGHT CLUB PODIUM\n\n"
 	for rank in range(4):
@@ -771,9 +787,15 @@ func _shop_chute_action(chute: int) -> void:
 		if credits < price:
 			shop_message = "%d MORE CREDITS NEEDED" % (price - credits)
 		else:
+			var previous := selected_chute
+			var was_confirmed := character_confirmed
 			credits -= price
 			owned_chutes.append(chute)
+			selected_chute = chute
+			character_confirmed = true
 			if _save_record() != OK:
+				selected_chute = previous
+				character_confirmed = was_confirmed
 				credits += price
 				owned_chutes.erase(chute)
 				shop_message = "SAVE FAILED. PLEASE TRY AGAIN."
@@ -804,14 +826,22 @@ func _shop_character_action(character: int) -> void:
 		if credits < price:
 			shop_message = "%d MORE CREDITS NEEDED" % (price - credits)
 		else:
+			var previous := selected_character
+			var was_confirmed := character_confirmed
 			credits -= price
 			owned_characters.append(character)
+			selected_character = character
+			character_confirmed = true
 			if _save_record() != OK:
+				selected_character = previous
+				character_confirmed = was_confirmed
 				credits += price
 				owned_characters.erase(character)
 				shop_message = "SAVE FAILED. PLEASE TRY AGAIN."
 			else:
 				shop_message = "%s UNLOCKED!" % CHARACTER_NAMES[character]
+				_assign_characters()
+				_reset_racers()
 	_feedback("purchase" if shop_message.ends_with("UNLOCKED!") else ("error" if not shop_message.is_empty() else "equip"))
 	toon_art.sync_ui()
 	queue_redraw()
@@ -894,7 +924,7 @@ func _load_record() -> void:
 	effects_volume = _valid_audio_volume(config.get_value("settings", "effects_volume", 1.0), 1.0)
 	music_enabled = bool(config.get_value("settings", "music_enabled", true))
 	music_volume = _valid_audio_volume(config.get_value("settings", "music_volume", 1.0), 1.0)
-	selected_character = clampi(int(config.get_value("settings", "character", 0)), 0, CHARACTER_NAMES.size() - 1)
+	selected_character = clampi(int(config.get_value("settings", "character", 1)), 0, CHARACTER_NAMES.size() - 1)
 	selected_chute = clampi(int(config.get_value("settings", "chute", selected_character % 4)), 0, CHUTE_NAMES.size() - 1)
 	var chute_migration := not config.has_section_key("wallet", "owned_chutes")
 	owned_chutes.assign([0, 1, 2, 3])
@@ -916,6 +946,7 @@ func _load_record() -> void:
 		owned_characters.append(selected_character)
 	if not owns_character(selected_character):
 		selected_character = 0
+	has_visited_shop = bool(config.get_value("settings", "has_visited_shop", owned_characters.size() > 4 or owned_chutes.size() > 4))
 	character_confirmed = config.has_section_key("settings", "character")
 	player_skill = _valid_skill(config.get_value("adaptive", "skill", 0.5), 0.5)
 	learned_rounds = maxi(0, int(config.get_value("adaptive", "rounds", 0)))
@@ -957,6 +988,7 @@ func _save_record() -> Error:
 	config.set_value("wallet", "credits", credits)
 	config.set_value("wallet", "owned_characters", owned_characters)
 	config.set_value("wallet", "owned_chutes", owned_chutes)
+	config.set_value("settings", "has_visited_shop", has_visited_shop)
 	config.set_value("adaptive", "skill", player_skill)
 	config.set_value("adaptive", "rounds", learned_rounds)
 	config.set_value("adaptive", "version", 3)
@@ -993,7 +1025,7 @@ func _tone(_frequency: float, _duration: float) -> void:
 
 func _vibrate(duration_ms: int, amplitude: float = -1.0) -> void:
 	if vibration_enabled and OS.get_name() in ["Android", "iOS"]:
-		Input.vibrate_handheld(duration_ms, amplitude)
+		HANDHELD_HAPTICS.play(duration_ms, amplitude)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
@@ -1009,14 +1041,15 @@ func _world_y(altitude: float, parallax: float = 1.0) -> float:
 	return 690.0 + (maxf(camera_alt - CAMERA_LEAD_METRES, 0.0) - altitude) * PIXELS_PER_METRE * parallax
 
 func _draw_flight_world() -> void:
-	if state == "countdown":
-		return
 	# Near cloud banks overtake the racers upward. Far clouds move more slowly.
 	for k in range(12):
 		var altitude := 8.0 + k * 11.0
 		var y := _world_y(altitude, 0.45)
 		if y > 110 and y < 780:
 			_cloud(Vector2(-22 if k % 2 == 0 else 565, y), 1.5)
+	# Cloud banks are already visible while the racers wait to jump.
+	if state == "countdown":
+		return
 	# Five discrete flocks, sized at about 0.35 m wingspan (25px).
 	for flock in range(5):
 		var altitude := 18.0 + flock * 21.0
@@ -1373,3 +1406,13 @@ func _valid_audio_volume(value: Variant, fallback: float) -> float:
 	if (value is float or value is int) and is_finite(float(value)):
 		return clampf(float(value), 0.0, 1.0)
 	return fallback
+
+func _roll_champion_line(winner: int) -> void:
+	var choices: Array = CHAMPION_LINES.duplicate()
+	if winner == 0:
+		choices.append_array(PLAYER_CHAMPION_LINES)
+	else:
+		for line in RIVAL_CHAMPION_LINES:
+			choices.append(line % NAMES[winner])
+	choices.erase(champion_line)
+	champion_line = choices[dialogue_rng.randi_range(0, choices.size() - 1)]

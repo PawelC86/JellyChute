@@ -179,8 +179,6 @@ func configure_ui() -> void:
 	g.action.add_theme_stylebox_override("disabled", button_style(Color("d9c7b9")))
 	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_disabled_color"]:
 		g.action.add_theme_color_override(key, INK)
-	g.action_hint.add_theme_font_override("font", bold)
-	g.action_hint.add_theme_color_override("font_color", INK)
 	g.action.add_theme_font_override("font", bold)
 	g.action.add_theme_font_size_override("font_size", 23)
 	for arrow in g.character_buttons + g.chute_buttons:
@@ -883,12 +881,10 @@ func sync_ui() -> void:
 			mode = "open"
 		g.action.disabled = mode != "ready"
 		g.action.text = {"ready": "OPEN PARACHUTE", "countdown": "GET READY...", "open": "CHUTE DEPLOYED", "safe": "LANDED SAFELY!", "crash": "TOUGH LANDING!"}[mode]
-		g.action_hint.visible = true
-		g.action_hint.text = "Jumping in 3, 2, 1..." if mode == "countdown" else ("Tap anywhere to deploy" if mode == "ready" else "Watch your jelly stick the landing")
 		if mode != ui_mode:
 			g.action.add_theme_font_size_override("font_size", 25)
 			var color: Color = {"ready": CORAL, "countdown": CREAM, "open": Color("8ee1c2"), "safe": Color("8ee1c2"), "crash": Color("ff8f96")}[mode]
-			set_action_style(color, true)
+			set_action_style(color)
 		ui_mode = mode
 	elif g.state in ["results", "podium"]:
 		for label in [g.heading, g.detail, g.badge, g.stats]:
@@ -896,15 +892,12 @@ func sync_ui() -> void:
 		g.action.position = Vector2(130, 866)
 		g.action.size = Vector2(382, 70)
 		g.action.disabled = false
-		g.action_hint.visible = false
 		if ui_mode != g.state:
-			set_action_style(CORAL, false)
+			set_action_style(CORAL)
 		ui_mode = g.state
 	else:
-		g.action_hint.visible = true
-		g.action_hint.text = "Tiny jellies. Big drops. Zero dignity."
 		if ui_mode != "menu":
-			set_action_style(CORAL, true)
+			set_action_style(CORAL)
 		ui_mode = "menu"
 
 	g.responsive.apply_ui()
@@ -938,7 +931,6 @@ func draw_race_hud() -> void:
 		var center := Vector2(75 + i * 18, 94)
 		g._ellipse(center, Vector2(5, 5), INK)
 		g._ellipse(center, Vector2(3.2, 3.2), CORAL if i < g.round_number else CREAM)
-	text_at(Vector2(270, 97), g.DIFFICULTY_NAMES[g.round_difficulty()], 11, INK)
 	g.draw_set_transform(Vector2.ZERO)
 	# Every height is shaded by the actual braking limit, not an arbitrary zone.
 	ink_box(Rect2(10, 278, 29, 406), CREAM, 13)
@@ -1032,8 +1024,11 @@ func render_celebration() -> void:
 	g.draw_set_transform(Vector2(0, -g.responsive.extra_height * 0.5))
 	ink_box(Rect2(32, 24, 476, 111), CORAL, 26)
 	text_at(Vector2(270, 48), "FLIGHT CLUB CHAMPION" if final else "ROUND %d • FRESHLY LANDED" % g.round_number, 15, INK)
-	text_at(Vector2(270, 87), ("YOU TAKE THE CAKE!" if winner == 0 else g.NAMES[winner] + " TAKES THE CAKE!") if g.racers[winner].safe or final else "EVERYBODY IS TOAST!", 25, INK)
-	text_at(Vector2(270, 117), "Gravity: 0. Wobble: 1." if winner == 0 else "Please clap. Their arms are jelly.", 14, INK)
+	var headline: String = g.champion_line if final else (("YOU TAKE THE CAKE!" if winner == 0 else g.NAMES[winner] + " TAKES THE CAKE!") if g.racers[winner].safe else "EVERYBODY IS TOAST!")
+	var headline_size := 25
+	while headline_size > 12 and bold.get_string_size(headline, HORIZONTAL_ALIGNMENT_LEFT, -1, headline_size).x > 440:
+		headline_size -= 1
+	text_at(Vector2(270, 91), headline, headline_size, INK)
 	g.draw_set_transform(Vector2.ZERO)
 	# Keep the round recap smaller than the tournament finale.
 	var podium_scale := 1.0 if final else 0.82
@@ -1338,11 +1333,11 @@ func character_accessories(i: int, mood: String, clock: float) -> void:
 				if not alarm:
 					g.draw_line(Vector2(side * 10 - 7, -52), Vector2(side * 10 + 7, -52), INK, 2.6, true)
 
-func set_action_style(color: Color, subtitle: bool) -> void:
+func set_action_style(color: Color) -> void:
 	for mode in ["normal", "hover", "pressed", "disabled"]:
 		var tint: Color = color.lightened(0.08) if mode == "hover" else color.darkened(0.06) if mode == "pressed" else color
 		var style := _flight_button_style(tint)
-		style.content_margin_bottom = 24 if subtitle else 0
+		style.content_margin_bottom = 0
 		style.content_margin_top = 0
 		style.content_margin_left = 12
 		style.content_margin_right = 12

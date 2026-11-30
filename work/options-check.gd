@@ -31,7 +31,12 @@ func run() -> void:
 	for bounds in [Rect2(0,0,540,960),Rect2(0,0,432,960),Rect2(0,0,411,960),Rect2(0,0,600,800),Rect2(0,42,540,1098)]:
 		game.responsive.apply_bounds(bounds)
 		var layer := game.ui.get_parent() as CanvasLayer
-		assert(bounds.encloses(layer.transform * game.options.panel.get_global_rect()))
+		var panel_rect: Rect2 = layer.transform * game.options.panel.get_global_rect()
+		assert(bounds.encloses(panel_rect))
+		assert(panel_rect.get_center().distance_to(bounds.get_center()) < 0.01)
+		var shade_rect: Rect2 = game.options.shade.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, game.options.shade.size)
+		assert(shade_rect.position.distance_to(root.get_visible_rect().position) < 0.01)
+		assert(shade_rect.size.distance_to(root.get_visible_rect().size) < 0.01)
 	game.responsive.update()
 	for control in game.find_children("*", "Button", true, false):
 		assert(control.has_theme_stylebox_override("focus"), "No default gray focus border: " + control.name)
@@ -40,7 +45,11 @@ func run() -> void:
 		if child is TextureRect:
 			assert(child.size.x <= 240 and child.size.y <= 108, "Artwork must fit its intended slot")
 	game.options.sound_toggle.pressed.emit()
+	var haptics: Array = []
+	game.feedback.haptic_requested.connect(func(duration, amplitude): haptics.append([duration, amplitude]))
+	game.feedback.last_haptic_at = Time.get_ticks_msec()
 	game.options.vibration_toggle.pressed.emit()
+	assert(haptics == [[180, 1.0]], "ON must emit a strong preview even during haptic cooldown")
 	assert(not game.sound_enabled and game.vibration_enabled)
 	assert(game.options.sound_toggle.get_node("SpeakerIcon").muted)
 	game.sound.stop()
@@ -65,6 +74,7 @@ func run() -> void:
 	await process_frame
 	await process_frame
 	assert(paused and game.options.page == "privacy")
+	assert(not game.options.policy_text.selection_enabled and not game.options.policy_text.context_menu_enabled)
 	assert(game.options.panel.get_child(game.options.panel.get_child_count() - 1).text == "BACK")
 	assert(game.options.panel.get_child(game.options.panel.get_child_count() - 1).get_theme_stylebox("focus") is StyleBoxEmpty)
 	assert(game.options.policy_text.get_parsed_text().contains("JellyChute: Freefall Racers"))
@@ -74,7 +84,12 @@ func run() -> void:
 	for bounds in [Rect2(0,0,540,960),Rect2(0,0,432,960),Rect2(0,0,411,960),Rect2(0,0,600,800),Rect2(0,42,540,1098)]:
 		game.responsive.apply_bounds(bounds)
 		var layer := game.ui.get_parent() as CanvasLayer
-		assert(bounds.encloses(layer.transform * game.options.panel.get_global_rect()))
+		var panel_rect: Rect2 = layer.transform * game.options.panel.get_global_rect()
+		assert(bounds.encloses(panel_rect))
+		assert(panel_rect.get_center().distance_to(bounds.get_center()) < 0.01)
+		var shade_rect: Rect2 = game.options.shade.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, game.options.shade.size)
+		assert(shade_rect.position.distance_to(root.get_visible_rect().position) < 0.01)
+		assert(shade_rect.size.distance_to(root.get_visible_rect().size) < 0.01)
 	game.responsive.update()
 	await shot("privacy")
 	var start: Vector2 = scroll.get_global_transform_with_canvas() * Vector2(180, 450)
