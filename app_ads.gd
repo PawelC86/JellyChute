@@ -30,8 +30,8 @@ func _ready() -> void:
 func now() -> int:
 	return int(Time.get_unix_time_from_system())
 
-func completed() -> void:
-	policy.completed(now())
+func completed(local_duel: bool = false) -> void:
+	policy.completed(now(), local_duel)
 
 func busy() -> bool:
 	return presenting or (offer != null and is_instance_valid(offer.dialog)) or (game.options != null and game.options.busy())
@@ -64,6 +64,8 @@ func _process(delta: float) -> void:
 			if shown > observed_rewarded_impressions:
 				observed_rewarded_impressions = shown
 				policy.data["cooldown"] = 300.0
+				policy.data["duel_streak"] = 0
+				policy.data["duel_ad_due"] = false
 				policy.since_ad = 0
 				policy.session_count = 0
 				game._save_record()
@@ -75,9 +77,15 @@ func _process(delta: float) -> void:
 		if not bridge.isFlowActive():
 			presenting = false
 			get_tree().paused = not foreground
-			if not rewarded_flow: game._finish_results()
+			if not rewarded_flow:
+				if game.duel.enabled and game.duel.awaiting_ad:
+					game.duel.awaiting_ad = false
+					game.duel.show_podium()
+				else:
+					game._finish_results()
 			rewarded_flow = false
 		return
+	# Both modes share one gameplay cooldown; menu mode switches never reset it.
 	if foreground and not get_tree().paused and game.state in ["countdown", "race", "settle"]:
 		policy.tick(minf(delta, 1.0))
 	if bridge != null and foreground:

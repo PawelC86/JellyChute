@@ -12,6 +12,7 @@ var g: Node2D:
 		return game_ref.get_ref() as Node2D
 var bodies: Array[Texture2D] = []
 var canopies: Array[Texture2D] = []
+var canopy_anchors: Array[PackedVector2Array] = []
 var arms: Array[Texture2D] = []
 var boots: Array[Texture2D] = []
 var collection_regions: Dictionary = {}
@@ -37,6 +38,7 @@ var secure_style: StyleBoxFlat
 var danger_style: StyleBoxFlat
 const INK := Color("401333")
 const CREAM := Color("fff1d0")
+const PLACE_COLORS := [Color("ffe49b"), Color("e2e9ed"), Color("efc4a0"), CREAM]
 const CORAL := Color("ffca39")
 
 func _init(game: Node2D) -> void:
@@ -57,6 +59,8 @@ func _init(game: Node2D) -> void:
 		collection_extras.append(pieces[3])
 	for id in game.CHUTE_IDS:
 		canopies.append(load("res://assets/toon/chutes/%s.png" % id) as Texture2D)
+	for canopy in canopies:
+		canopy_anchors.append(_canopy_attachment_points(canopy))
 	for id in JELLY_CONFETTI + CHUTE_CONFETTI:
 		confetti_textures[id] = load("res://assets/toon/confetti/%s.png" % id) as Texture2D
 	props = _atlas("res://assets/toon/props.png", 3, 3)
@@ -213,6 +217,9 @@ func configure_ui() -> void:
 	g.home_button.add_theme_stylebox_override("pressed", _flight_button_style(Color("ffd181")))
 
 func render() -> void:
+	if g.duel.enabled and g.state == "podium":
+		g.duel.render(self)
+		return
 	if g.state == "shop":
 		render_shop()
 		return
@@ -222,7 +229,7 @@ func render() -> void:
 	if g.state == "podium":
 		render_celebration()
 		return
-	var flight: bool = g.state in ["race", "settle", "countdown", "results"]
+	var flight: bool = g.state in ["race", "settle", "countdown", "duel_ready", "results"]
 	g.draw_rect(g.responsive.background_rect(), Color("28bee0"))
 	g.draw_texture_rect(sky, g.responsive.background_rect(), false, Color.WHITE)
 	# The reference uses an open turquoise sky rather than a paper sun.
@@ -237,10 +244,10 @@ func render() -> void:
 		_sprite(landscape, Rect2((540.0 - 540.0 * cover) * 0.5, ground - 500.0 * cover, 540.0 * cover, 780.0 * cover))
 	if flight:
 		g._draw_flight_world()
-		if g.state == "countdown" or (g.state == "race" and g.race_time < 2):
+		if g.state in ["duel_ready", "countdown"] or (g.state == "race" and g.race_time < 2):
 			var offset: float = (g.start_altitude - g.camera_alt) * g.PIXELS_PER_METRE
 			launch_platform(396 - offset)
-		for i in range(4):
+		for i in g.active_slots():
 			var x: float = g._lane_x(i)
 			pad(Vector2(x, ground), i)
 			var feet: Vector2 = g._racer_feet(i)
@@ -307,14 +314,14 @@ func landing_result_alpha(elapsed: float) -> float:
 
 func draw_landing_cards() -> void:
 	var order: Array[int] = g._ranked()
-	for slot in range(4):
+	for slot in g.active_slots():
 		if not g.racers[slot].done:
 			continue
 		var alpha := landing_result_alpha(g.racers[slot].finish_age)
 		var top: float = g._ground_y() + 20.0
 		var x: float = g._lane_x(slot)
 		var rank: int = order.find(slot)
-		var color: Color = [Color("ffe49b"), Color("e2e9ed"), Color("efc4a0"), CREAM][rank]
+		var color: Color = PLACE_COLORS[rank]
 		ink_box(Rect2(x - 47, top, 94, 108), color, 16, alpha)
 		text_at(Vector2(x, top + 20), ["1ST", "2ND", "3RD", "4TH"][rank], 23, Color(INK, alpha))
 		text_at(Vector2(x, top + 44), g.NAMES[slot], 12, Color(INK, alpha))
@@ -604,17 +611,33 @@ func face(i: int, mood: String, clock: float) -> void:
 		g._ellipse(Vector2(1, -26), Vector2(6, 3.5), Color("ef7097"))
 		g.draw_line(Vector2(-5, -36), Vector2(4, -35), CREAM, 2, true)
 
+func _canopy_attachment_points(texture: Texture2D) -> PackedVector2Array:
+	# Read each painted silhouette once, including atlas regions and transparent margins.
+	var image := texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	var bounds := image.get_used_rect()
+	var points := PackedVector2Array()
+	for fraction in [0.08, 0.32, 0.68, 0.92]:
+		var x := clampi(roundi(bounds.position.x + (bounds.size.x - 1) * fraction), 0, image.get_width() - 1)
+		for y in range(bounds.end.y - 1, bounds.position.y - 1, -1):
+			if image.get_pixel(x, y).a >= 0.8:
+				# Tuck the line slightly inside the ink; the canopy is drawn over it.
+				points.append(Vector2(float(x) / image.get_width(), float(maxi(bounds.position.y, y - 2)) / image.get_height()))
+				break
+	return points
+
 func chute_at(i: int, deploy: float, clock: float) -> void:
 	if deploy < 0.01:
 		return
 	var sway := sin(clock * 0.4) * 2
-	for side in [-1, 1]:
-		for anchor in [19.0, 46.0]:
-			var start := Vector2(side * 21, -27)
-			var end := Vector2(side * anchor * deploy + sway, -126 * deploy)
-			g.draw_line(start + Vector2(1, 1), end + Vector2(1, 1), INK, 2.3, true)
-			g.draw_line(start, end, INK, 1.7, true)
-	_sprite(canopies[i], Rect2(Vector2(-54 * deploy + sway, -193 * deploy), Vector2(108, 72) * deploy))
+	var canopy_rect := Rect2(Vector2(-54 * deploy + sway, -193 * deploy), Vector2(108, 72) * deploy)
+	for anchor in canopy_anchors[i]:
+		var side := -1.0 if anchor.x < 0.5 else 1.0
+		var start := Vector2(side * 21, -27)
+		var end := canopy_rect.position + anchor * canopy_rect.size
+		g.draw_line(start, end, INK, 2.3, true)
+	_sprite(canopies[i], canopy_rect)
 	if i == 9:
 		# Reflections stay inside the mirror canopy and follow inflation and sway.
 		var glints := [Vector2(-23, -167), Vector2(22, -150), Vector2(5, -179)]
@@ -637,7 +660,7 @@ func launch_platform(y: float) -> void:
 	cloud(Vector2(422, y + 123), 1.1)
 	ink_box(Rect2(43, y, 454, 44), Color("df8f9e"), 13)
 	ink_box(Rect2(36, y - 5, 468, 18), CREAM, 7)
-	for i in range(4):
+	for i in g.active_slots():
 		var x: float = g._lane_x(i)
 		g.draw_line(Vector2(x - 29, y + 5), Vector2(x + 29, y + 5), g.COLORS[i], 6, true)
 		g._ellipse(Vector2(x, y + 28), Vector2(5, 5), CORAL)
@@ -704,7 +727,7 @@ func render_menu() -> void:
 	# Logo, character art, chooser and records have separate vertical bands.
 	_sprite(logo, Rect2(30, 34 + sin(t * 1.1) * 2, 480, 240))
 	g.draw_set_transform(Vector2(0, -g.responsive.extra_height * 0.25))
-	text_at(Vector2(270, 291), "CHOOSE YOUR JELLY", 20, INK)
+	text_at(Vector2(270, 291), ("PLAYER %d • CHOOSE YOUR JELLY" % (g.duel.setup_player + 1)) if g.duel.enabled else "CHOOSE YOUR JELLY", 18 if g.duel.enabled else 20, INK)
 	text_at(Vector2(270, 315), "%s • %d / %d" % [g.CHUTE_NAMES[g.selected_chute], g.selected_chute + 1, g.CHUTE_NAMES.size()], 11, INK)
 	g.draw_set_transform(Vector2.ZERO)
 	var progress: float = clampf(g.carousel_time / g.CAROUSEL_DURATION, 0, 1)
@@ -823,6 +846,8 @@ func configure_shop_portraits() -> void:
 		shop_chute_buttons.append(buy)
 
 func sync_ui() -> void:
+	if g.duel != null:
+		g.duel.sync_button()
 	var shopping: bool = g.state == "shop"
 	for clip in shop_portrait_clips:
 		clip.visible = shopping and g.shop_category == 0
@@ -864,7 +889,11 @@ func sync_ui() -> void:
 			label.visible = false
 		g.responsive.apply_ui()
 		return
-	var flight: bool = g.state in ["countdown", "race", "settle"]
+	if g.duel.enabled and g.state == "podium":
+		g.duel.sync_ui(self)
+		g.responsive.apply_ui()
+		return
+	var flight: bool = g.state in ["duel_ready", "countdown", "race", "settle"]
 	if flight:
 		g.heading.visible = false
 		g.detail.visible = false
@@ -873,17 +902,19 @@ func sync_ui() -> void:
 		g.action.position = Vector2(30, 852)
 		g.action.size = Vector2(480, 84)
 		var mode := "ready"
-		if g.state == "countdown":
+		if g.state == "duel_ready":
+			mode = "waiting"
+		elif g.state == "countdown":
 			mode = "countdown"
 		elif g.racers[0].done:
 			mode = "safe" if g.racers[0].safe else "crash"
 		elif g.racers[0].open:
 			mode = "open"
-		g.action.disabled = mode != "ready"
-		g.action.text = {"ready": "OPEN PARACHUTE", "countdown": "GET READY...", "open": "CHUTE DEPLOYED", "safe": "LANDED SAFELY!", "crash": "TOUGH LANDING!"}[mode]
+		g.action.disabled = mode not in ["ready", "waiting"]
+		g.action.text = {"waiting": "I'M READY!", "ready": "OPEN PARACHUTE", "countdown": "GET READY...", "open": "CHUTE DEPLOYED", "safe": "LANDED SAFELY!", "crash": "TOUGH LANDING!"}[mode]
 		if mode != ui_mode:
 			g.action.add_theme_font_size_override("font_size", 25)
-			var color: Color = {"ready": CORAL, "countdown": CREAM, "open": Color("8ee1c2"), "safe": Color("8ee1c2"), "crash": Color("ff8f96")}[mode]
+			var color: Color = {"waiting": CORAL, "ready": CORAL, "countdown": CREAM, "open": Color("8ee1c2"), "safe": Color("8ee1c2"), "crash": Color("ff8f96")}[mode]
 			set_action_style(color)
 		ui_mode = mode
 	elif g.state in ["results", "podium"]:
@@ -904,6 +935,8 @@ func sync_ui() -> void:
 
 func hud_status() -> Dictionary:
 	var r: Dictionary = g.racers[0]
+	if g.state in ["duel_ready", "countdown"] and g.duel.enabled:
+		return {"text": g.NAMES[0] + (" • SOLO JUMP" if g.active_slots().size() == 1 else " • LEFT LANE"), "color": g.COLORS[0].lightened(0.5)}
 	if g.state == "countdown":
 		return {"text": "YOU ARE " + g.CHARACTER_NAMES[g.selected_character] + " • LEFT LANE", "color": g.COLORS[0].lightened(0.5)}
 	if r.done:
@@ -920,17 +953,13 @@ func draw_race_hud() -> void:
 	# Aligned, fixed header. No gameplay labels share its visual lane.
 	ink_box(Rect2(20, 23, 146, 57), CREAM, 17)
 	text_at(Vector2(93, 39), "ROUND", 10, INK)
-	text_at(Vector2(93, 61), "%02d / 03" % g.round_number, 23, INK)
+	text_at(Vector2(93, 61), "%02d / %02d" % [g.round_number, 4 if g.duel.enabled else 3], 23, INK)
 	ink_box(Rect2(178, 23, 139, 57), CREAM, 17)
 	text_at(Vector2(247, 39), "RACE TIME", 10, INK)
 	text_at(Vector2(247, 61), "%05.2f" % g.race_time, 23, INK)
-	ink_box(Rect2(329, 23, 96, 57), Color("ffe49b"), 17)
+	ink_box(Rect2(329, 23, 96, 57), PLACE_COLORS[place - 1], 17)
 	text_at(Vector2(377, 39), "POSITION", 10, INK)
 	text_at(Vector2(377, 61), ["1ST", "2ND", "3RD", "4TH"][place - 1], 23, INK)
-	for i in range(3):
-		var center := Vector2(75 + i * 18, 94)
-		g._ellipse(center, Vector2(5, 5), INK)
-		g._ellipse(center, Vector2(3.2, 3.2), CORAL if i < g.round_number else CREAM)
 	g.draw_set_transform(Vector2.ZERO)
 	# Every height is shaded by the actual braking limit, not an arbitrary zone.
 	ink_box(Rect2(10, 278, 29, 406), CREAM, 13)
@@ -998,6 +1027,8 @@ func draw_jump_countdown() -> void:
 			g._ellipse(Vector2(250 + k * 20, 307), Vector2(3, 3), color if k <= 3 - digit else CREAM)
 
 func reaction_for(i: int) -> String:
+	if g.duel.enabled and g.state == "podium" and g.duel.tied():
+		return "champion"
 	if not g.racers[i].safe and g.state != "podium":
 		return "dizzy"
 	var order: Array[int] = g.reaction_order()
@@ -1418,8 +1449,6 @@ func draw_career_points() -> void:
 	while size > 13 and bold.get_string_size(content, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > 158:
 		size -= 1
 	text_at(Vector2(295, 786), content, size, INK)
-	var sparkle := 0.75 + sin(g.animation_time * 2.5) * 0.25
-	g._star(Vector2(391, 751), 5 * sparkle, CORAL)
 
 func draw_winner_cup() -> void:
 	# Local origin is the base: the stem passes through the animated hand.
@@ -1496,7 +1525,7 @@ func render_shop() -> void:
 			while bold.get_string_size(g.CHARACTER_NAMES[skin], HORIZONTAL_ALIGNMENT_LEFT, -1, name_size).x > 130:
 				name_size -= 1
 			text_at(top_left + Vector2(72, 140), g.CHARACTER_NAMES[skin], name_size, INK)
-	if not g.shop_message.is_empty():
+	if not g.shop_message.is_empty() and not g.shop_message.ends_with("UNLOCKED!"):
 		text_at(Vector2(270, 899), g.shop_message, 11, INK)
 
 

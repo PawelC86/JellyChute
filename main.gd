@@ -53,7 +53,6 @@ var character_confirmed := false
 var racer_skins: Array[int] = [0, 1, 2, 3]
 var racer_chutes: Array[int] = [0, 1, 2, 3]
 var eye_seed := 0
-var reactive_round := false
 var character_buttons: Array[Button] = []
 var carousel_time := 1.0
 var carousel_direction := 1.0
@@ -64,13 +63,13 @@ const CHARACTER_PRICES := [0, 0, 0, 0, 500, 500, 300, 500, 200, 500, 300, 200, 2
 # Earlier deployments cost time; all opponents use the player's flight physics.
 const RIVAL_SPLAT_CHANCE := 0.05
 const DOUBLE_RIVAL_SPLAT_CHANCE := 0.0005
-const RIVAL_REACTION_MAX_ALTITUDE := 35.0
 const RIVAL_DEPLOY_RANGES := [Vector2(18.6, 20.0), Vector2(17.0, 18.6), Vector2(16.0, 17.0)]
 var rival_round_form := 0.0
 const DIFFICULTY_NAMES := ["CHILL JELLIES", "WOBBLE PROS", "JELLY ACES"]
 var difficulty_order: Array[int] = [0, 1, 2]
 var racers: Array[Dictionary] = []
 var totals: Array[int] = [0, 0, 0, 0]
+var duel: RefCounted
 var state := "menu"
 var round_number := 1
 var timer := 0.0
@@ -188,8 +187,10 @@ func _ready() -> void:
 	_assign_characters()
 	_make_sound()
 	_make_ui()
+	duel = preload("res://local_duel.gd").new(self)
 	toon_art = preload("res://toon_art.gd").new(self)
 	toon_art.configure_ui()
+	duel.configure_ui()
 	responsive = preload("res://responsive_layout.gd").new(self)
 	responsive.update()
 	_reset_racers()
@@ -323,7 +324,6 @@ func _label(x: float, y: float, width: float, height: float, font_size: int) -> 
 	return label
 
 func _reset_racers() -> void:
-	reactive_round = false
 	eye_seed = dialogue_rng.randi()
 	round_learned = false
 	round_scored = false
@@ -338,8 +338,9 @@ func _reset_racers() -> void:
 			"deploy": 0.0, "done": false, "safe": false, "time": 0.0,
 			"missed_pull": false,
 			"target": _rival_deploy_height(), "deploy_altitude": -1.0, "deploy_speed": 0.0, "squash": 0.0, "finish_age": 0.0})
-	_plan_rival_splats()
-	_cache_rival_plan()
+	if duel == null or not duel.enabled:
+		_plan_rival_splats()
+		_cache_rival_plan()
 	camera_alt = start_altitude
 	race_time = 0.0
 
@@ -359,7 +360,7 @@ func _menu() -> void:
 	action.position = Vector2(48, 822)
 	action.size = Vector2(444, 86)
 	action.add_theme_font_size_override("font_size", 29)
-	action.text = "CONFIRM & JUMP!"
+	action.text = duel.menu_action() if duel != null and duel.enabled else "CONFIRM & JUMP!"
 	action.disabled = false
 	toon_art.sync_ui()
 
@@ -382,6 +383,8 @@ func _select_shop_tab(category: int) -> void:
 	queue_redraw()
 
 func _action() -> void:
+	if duel.enabled and duel.handle_action():
+		return
 	match state:
 		"menu", "podium":
 			if state == "menu" and (not owns_character(selected_character) or not owns_chute(selected_chute)):
@@ -474,7 +477,8 @@ func _deploy(i: int) -> void:
 	racers[i].deploy_speed = float(racers[i].speed)
 	racers[i].open = true
 	if i == 0:
-		_react_to_early_deployment()
+		if duel.enabled:
+			duel.deploy_time = float(racers[0].flight_elapsed)
 		action.text = "CHUTE OPEN!"
 		_feedback("deploy")
 
@@ -482,7 +486,7 @@ func _process(delta: float) -> void:
 	responsive.update()
 	if state == "menu":
 		displayed_career_points = move_toward(displayed_career_points, float(credits), maxf(12.0, absf(credits - displayed_career_points) * 7.0) * delta)
-	if state in ["results", "podium"]:
+	if state in ["results", "podium"] and not duel.enabled:
 		_advance_podium_dialogue(delta)
 	if state == "podium":
 		podium_reward_time += delta
@@ -497,10 +501,10 @@ func _process(delta: float) -> void:
 	jump_flash = maxf(0.0, jump_flash - delta)
 	timer -= delta
 	if state == "settle":
-		if finish_order.size() < racers.size():
+		if not duel.enabled and finish_order.size() < racers.size():
 			race_time += delta
 		_advance_racers(delta)
-		var progress := clampf(1.0 - (timer - GROUND_RESULTS_HOLD) / CAMERA_SETTLE_DURATION, 0.0, 1.0)
+		var progress := clampf(1.0 - (timer - _landing_results_hold()) / CAMERA_SETTLE_DURATION, 0.0, 1.0)
 		# Quintic easing has zero velocity and acceleration at both ends.
 		var eased := progress * progress * progress * (progress * (progress * 6.0 - 15.0) + 10.0)
 		camera_alt = CAMERA_LEAD_METRES + settle_camera_offset * (1.0 - eased)
@@ -536,7 +540,7 @@ func _process(delta: float) -> void:
 			action.text = "OPEN PARACHUTE"
 			_feedback("go")
 	elif state == "race":
-		if finish_order.size() < racers.size():
+		if not duel.enabled and finish_order.size() < racers.size():
 			race_time += delta
 		heading.text = "GO!" if jump_flash > 0.0 else ""
 		_advance_racers(delta)
@@ -545,25 +549,33 @@ func _process(delta: float) -> void:
 			lowest = 0.0
 		camera_alt = lerpf(camera_alt, lowest, minf(1.0, delta * 18.0))
 		stats.text = "%.1f m   •   %.1f m/s   •   %.1f s\n%s" % [racers[0].alt, racers[0].speed, race_time, _flight_hint()]
-		if finish_order.size() == 4 or (first_landing_time >= 0.0 and race_time - first_landing_time >= FIRST_LANDING_DELAY):
+		if finish_order.size() == active_slots().size() or (not duel.enabled and first_landing_time >= 0.0 and race_time - first_landing_time >= FIRST_LANDING_DELAY):
 			settle_camera_offset = maxf(camera_alt - CAMERA_LEAD_METRES, 0.0)
 			state = "settle"
 			if settle_camera_offset > 0.05:
-				timer = CAMERA_SETTLE_DURATION + GROUND_RESULTS_HOLD
+				timer = CAMERA_SETTLE_DURATION + _landing_results_hold()
 			else:
 				settle_camera_offset = 0.0
-				timer = NORMAL_FINISH_HOLD
+				timer = _landing_results_hold() if duel.enabled else NORMAL_FINISH_HOLD
 			action.disabled = true
 	elif state == "settle" and timer <= 0.0:
 		# Resolve classification only after the live finish-line view ends.
-		while finish_order.size() < 4:
+		while finish_order.size() < active_slots().size():
 			race_time += PHYSICS_STEP
 			_advance_racers(PHYSICS_STEP)
 		_results()
 	toon_art.sync_ui()
 	queue_redraw()
 
+func _landing_results_hold() -> float:
+	if duel.enabled:
+		return 3.0
+	return GROUND_RESULTS_HOLD
+
 func _advance_racers(delta: float) -> void:
+	if duel.enabled:
+		duel.advance(delta)
+		return
 	for i in range(4):
 		var r: Dictionary = racers[i]
 		if r.done:
@@ -620,7 +632,7 @@ func _land(i: int) -> void:
 		feedback._play_haptic("land" if r.safe else "crash", true)
 	if i == 0:
 		_feedback("land" if r.safe else "crash")
-		if r.safe and (best_time == 0.0 or race_time < best_time):
+		if not duel.enabled and r.safe and (best_time == 0.0 or race_time < best_time):
 			best_time = race_time
 
 		# Safe racers that already landed determine our final safe placement.
@@ -631,15 +643,11 @@ func _land(i: int) -> void:
 		_record_player_round(place if r.safe else 3)
 
 func _record_player_round(place: int) -> void:
+	if duel.enabled:
+		return
 	if round_learned:
 		return
 	round_learned = true
-	if reactive_round and racers[0].safe:
-		# Evaluate against the untouched plan, never the staged chase.
-		place = 0
-		for slot in range(1, 4):
-			if racers[slot].planned_time < racers[0].time:
-				place += 1
 	_learn_player_round(place)
 	tournament_form.append({"safe": bool(racers[0].safe), "place": clampi(place, 0, 3), "score": recent_performance.back()})
 	_save_record()
@@ -660,6 +668,9 @@ func _ranked() -> Array[int]:
 	return order
 
 func _results() -> void:
+	if duel.enabled:
+		duel.finish_jump()
+		return
 	if round_scored:
 		return
 	round_scored = true
@@ -853,7 +864,14 @@ func order_tiebreak(i: int) -> int:
 func _ground_y() -> float:
 	return 690.0 + maxf(camera_alt - CAMERA_LEAD_METRES, 0.0) * PIXELS_PER_METRE
 
+func active_slots() -> Array[int]:
+	if duel != null and duel.enabled:
+		return duel.slots()
+	return [0, 1, 2, 3]
+
 func _lane_x(i: int) -> float:
+	if duel != null and duel.enabled and state != "menu":
+		return 270.0 if active_slots().size() == 1 else 190.0 + i * 160.0
 	return 151.0 + i * 100.0
 
 func _racer_feet(i: int) -> Vector2:
@@ -1048,7 +1066,7 @@ func _draw_flight_world() -> void:
 		if y > 110 and y < 780:
 			_cloud(Vector2(-22 if k % 2 == 0 else 565, y), 1.5)
 	# Cloud banks are already visible while the racers wait to jump.
-	if state == "countdown":
+	if state in ["duel_ready", "countdown"]:
 		return
 	# Five discrete flocks, sized at about 0.35 m wingspan (25px).
 	for flock in range(5):
@@ -1096,7 +1114,7 @@ func _spawn_dust(i: int) -> void:
 			"radius": rng.randf_range(7, 14), "age": 0.0, "duration": rng.randf_range(0.75, 1.15)})
 
 func live_order() -> Array[int]:
-	var order: Array[int] = [0, 1, 2, 3]
+	var order: Array[int] = active_slots()
 	order.sort_custom(func(a: int, b: int) -> bool:
 		var ra: Dictionary = racers[a]
 		var rb: Dictionary = racers[b]
@@ -1112,6 +1130,8 @@ func live_order() -> Array[int]:
 	return order
 
 func reaction_order() -> Array[int]:
+	if duel.enabled and state == "podium":
+		return duel.podium_order()
 	if state != "podium":
 		return live_order()
 	var order: Array[int] = [0, 1, 2, 3]
@@ -1178,6 +1198,13 @@ func chute_skin(slot: int) -> int:
 	return selected_chute if slot == 0 else racer_chutes[slot]
 
 func _return_to_menu() -> void:
+	if duel.enabled and state == "shop":
+		_assign_characters()
+		_menu()
+		queue_redraw()
+		return
+	if duel.enabled:
+		duel.reset_setup()
 	tournament_form.clear()
 	round_rival_adjustment = 0.0
 	rounds_completed = 0
@@ -1277,35 +1304,6 @@ func _planned_finish_time(target: float) -> float:
 		altitude -= speed * PHYSICS_STEP
 		elapsed += PHYSICS_STEP
 	return elapsed
-
-func _react_to_early_deployment() -> void:
-	# Very early openings are player mistakes, not a cue for the pack.
-	if float(racers[0].alt) > RIVAL_REACTION_MAX_ALTITUDE:
-		return
-	var earliest := 0.0
-	for slot in range(1, 4):
-		earliest = maxf(earliest, float(racers[slot].target))
-	# At least half a second before even the most cautious planned opponent.
-	if float(racers[0].alt) < earliest + 6.0:
-		return
-	reactive_round = true
-	var order: Array[int] = [1, 2, 3]
-	var delay := rng.randf_range(0.18, 0.32)
-	for rank in range(3):
-		var slot: int = order.pop_at(rng.randi_range(0, order.size() - 1))
-		var altitude: float = racers[slot].alt
-		var speed: float = racers[slot].speed
-		var remaining := delay
-		while remaining > 0.0:
-			var step := minf(PHYSICS_STEP, remaining)
-			speed = minf(TERMINAL, speed + GRAVITY * step)
-			altitude -= speed * step
-			remaining -= step
-		# Never force a later or unsafe opening. The original plan remains intact.
-		racers[slot].target = maxf(float(racers[slot].planned_target), altitude)
-		delay += rng.randf_range(0.18, 0.34) + round_player_skill * 0.1
-		if rank == 0 and rng.randf() < 0.2:
-			delay += rng.randf_range(0.15, 0.3)
 
 func _begin_podium_dialogue() -> void:
 	podium_dialogue_time = 0.0

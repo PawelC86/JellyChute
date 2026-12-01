@@ -18,12 +18,11 @@ func run() -> void:
 		for slot in range(1, 4):
 			if game.racers[slot].missed_pull:
 				assigned += 1
-		# Check missed pulls even when opponents react to an early player opening.
+		# Check missed pulls from both high and low starting flight states.
 		if trial % 2 == 0:
 			for r in game.racers:
 				r.alt = 34.0
 				r.speed = game.TERMINAL
-			game._react_to_early_deployment()
 		for tick in range(2400):
 			game.race_time += 1.0 / 60.0
 			game._advance_racers(1.0 / 60.0)
@@ -37,6 +36,6 @@ func run() -> void:
 	assert(crashes == assigned)
 	assert(crashes >= 110 and crashes <= 190)
 	assert(not game.racers[0].missed_pull)
-	print("PASS %d / 3000 rival splats (%.2f%%), normal physics, reactive and normal rounds, player excluded" % [crashes, crashes / 30.0])
+	print("PASS %d / 3000 rival splats (%.2f%%), normal physics, high and low flight states, player excluded" % [crashes, crashes / 30.0])
 	fixture.restore()
 	quit()

@@ -35,11 +35,13 @@ func average(days: int, at: int, age: float) -> float:
 		if int(key) > hour - days * 24: count += int(data.hours[key])
 	return float(count) / minf(float(days), age)
 
-func completed(at: int) -> void:
+func completed(at: int, local_duel: bool = false) -> void:
 	prune(at)
 	var key := str(int(at / 3600))
 	data.hours[key] = int(data.hours.get(key, 0)) + 1
 	data["intro_count"] = mini(5, int(data.get("intro_count", 0)) + 1)
+	data["duel_streak"] = mini(3, int(data.get("duel_streak", 0)) + 1) if local_duel else 0
+	if int(data.duel_streak) >= 3: data["duel_ad_due"] = true
 	session_count += 1
 	since_ad += 1
 
@@ -49,6 +51,7 @@ func tick(seconds: float) -> void:
 func eligible(at: int) -> bool:
 	prune(at)
 	if data.impressions.size() >= 6 or float(data.cooldown) > 0.0: return false
+	if bool(data.get("duel_ad_due", false)): return true
 	if not bool(data.get("intro_done", false)):
 		return int(data.get("intro_count", 0)) >= 5
 	if session_ads == 0: return session_count >= 3
@@ -59,5 +62,7 @@ func shown(at: int) -> void:
 	data.impressions.append(at)
 	data["intro_done"] = true
 	data["cooldown"] = 180.0
+	data["duel_streak"] = 0
+	data["duel_ad_due"] = false
 	session_ads += 1
 	since_ad = 0

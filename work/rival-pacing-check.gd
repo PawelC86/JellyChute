@@ -84,6 +84,8 @@ func run_checks() -> void:
 			game._plan_rival_openings()
 			game.state = "race"
 			game.racers[0].done = true
+			for slot in range(1, 4):
+				game.racers[slot].missed_pull = false
 			for tick in range(fps * 35):
 				game.race_time += 1.0 / fps
 				game._advance_racers(1.0 / fps)
@@ -94,75 +96,24 @@ func run_checks() -> void:
 				check(absf(game.racers[slot].time - game.racers[slot].planned_time) <= 1.0 / fps + 0.0001, "Predicted baseline differs from real physics")
 	print("PASS original predicted times match real physics within one frame")
 
-	var orders := {}
+	# Player input must never rewrite the rivals' independent plans, even below
+	# the old 35m cutoff. Compare complete rival trajectories against no input.
+	var comparisons := 0
 	for fps in [30, 60, 120]:
-		for trial in range(24):
-			game.tournament_form.clear()
-			game._start_round()
-			game.start_altitude = 54.0
-			game._reset_racers()
-			game._plan_rival_openings()
-			game.state = "race"
-			game.round_learned = true
-			var baseline := []
-			for slot in range(1, 4):
-				baseline.append([game.racers[slot].planned_target, game.racers[slot].planned_time])
-			var deployment_times := {}
-			var order: Array[int] = []
-			for tick in range(fps * 35):
-				if not game.racers[0].open and game.racers[0].alt <= minf(34.0, maxf(game.racers[1].target, maxf(game.racers[2].target, game.racers[3].target)) + 8.0):
-					game._deploy(0)
-				game.race_time += 1.0 / fps
-				game._advance_racers(1.0 / fps)
-				for slot in range(1, 4):
-					if game.racers[slot].open and not deployment_times.has(slot):
-						deployment_times[slot] = game.race_time
-						order.append(slot)
-				if game.finish_order.size() == 4:
-					break
-			check(game.reactive_round and order.size() == 3, "Missing early reaction")
-			orders[str(order)] = true
-			if order.size() == 3:
-				for rank in range(1, 3):
-					var gap: float = deployment_times[order[rank]] - deployment_times[order[rank - 1]]
-					check(gap >= 0.0 and gap <= 1.2, "Reaction gap outside bounds")
-			for slot in range(1, 4):
-				check(game.racers[slot].safe and game.racers[slot].done, "Reactive rival crashed")
-				check(game.racers[slot].planned_target == baseline[slot - 1][0] and game.racers[slot].planned_time == baseline[slot - 1][1], "Reaction changed learning baseline")
-				check(game.racers[slot].target >= game.racers[slot].planned_target, "Reaction delayed original opening")
-			# Force a different visible place to prove both adaptive layers use the original plan.
-			reset_profile()
-			game.round_learned = false
-			game._record_player_round(0)
-			var expected := 0
-			for slot in range(1, 4):
-				if baseline[slot - 1][1] < game.racers[0].time:
-					expected += 1
-			check(game.tournament_form.back().place == expected, "Adaptive placement used reactive result")
-			var learned: float = game.player_skill
-			reset_profile()
-			game._learn_player_round(expected)
-			check(is_equal_approx(learned, game.player_skill), "Reactive result contaminated skill")
-	check(orders.size() == 6, "Reaction order not varied")
-	print("PASS 72 reactive races at 30/60/120 FPS: random order, safe staggered openings, unchanged learning baseline")
-
-	reset_profile()
-	game._start_round()
-	game.state = "race"
-	game.racers[0].alt = 21.0
-	var targets := [game.racers[1].target, game.racers[2].target, game.racers[3].target]
-	game._deploy(0)
-	check(not game.reactive_round, "Normal opening triggered chase")
-	check(targets == [game.racers[1].target, game.racers[2].target, game.racers[3].target], "Normal opening changed opponents")
-	for early_altitude in [35.01, 42.0, 80.0, 120.0]:
-		game._start_round()
-		game.state = "race"
-		game.racers[0].alt = early_altitude
-		var original_targets := [game.racers[1].target, game.racers[2].target, game.racers[3].target]
-		game._deploy(0)
-		check(not game.reactive_round, "Very early opening triggered chase")
-		check(original_targets == [game.racers[1].target, game.racers[2].target, game.racers[3].target], "Very early opening changed plans")
-	print("PASS very early openings preserve rival plans")
+		for skill in [0.0, 0.5, 1.0]:
+			for tier in range(3):
+				game.difficulty_order.assign([tier, tier, tier])
+				game.round_number = 1
+				game.round_player_skill = skill
+				game.round_rival_adjustment = 0.0
+				game.rival_round_form = 0.0
+				for opening in [54.0, 35.0, 34.0, 30.0, 27.0, 24.0, 21.0, 19.0]:
+					var seed_value := 4100 + comparisons
+					var baseline := independent_flight(fps, opening + 12.0, -1.0, seed_value)
+					var actual := independent_flight(fps, opening + 12.0, opening, seed_value)
+					check(actual == baseline, "Player opening changed rival trajectory: fps=%d skill=%s tier=%d height=%s" % [fps, skill, tier, opening])
+					comparisons += 1
+	print("PASS %d paired races: early/normal openings preserve rival thresholds, deployment times and landing times at 30/60/120 FPS, all skills and tiers" % comparisons)
 	for strong in [true, false]:
 		reset_profile()
 		var checkpoints := []
@@ -192,3 +143,36 @@ func run_checks() -> void:
 	await process_frame
 	print("Rival pacing failures: %d" % failures)
 	quit(1 if failures else 0)
+
+func independent_flight(fps: int, height: float, opening: float, seed_value: int) -> Array:
+	game.rng.seed = seed_value
+	game.start_altitude = height
+	game._reset_racers()
+	game._plan_rival_openings()
+	game.round_learned = true
+	game.state = "race"
+	var result := []
+	var plans := []
+	for slot in range(1, 4):
+		game.racers[slot].missed_pull = false
+		plans.append(float(game.racers[slot].target))
+	var player_opened_at := -1.0
+	for tick in range(fps * 40):
+		if opening >= 0.0 and not game.racers[0].open and not game.racers[0].done and game.racers[0].alt <= opening:
+			game._deploy(0)
+			player_opened_at = game.race_time
+			for slot in range(1, 4):
+				check(game.racers[slot].target == plans[slot - 1], "Deployment rewrote rival plan")
+		game.race_time += 1.0 / fps
+		game._advance_racers(1.0 / fps)
+		var all_done := true
+		for slot in range(1, 4):
+			all_done = all_done and bool(game.racers[slot].done)
+		if all_done: break
+	for slot in range(1, 4):
+		var r: Dictionary = game.racers[slot]
+		check(r.done and r.safe, "Independent rival did not land safely")
+		check(r.deploy_altitude <= plans[slot - 1], "Rival opened above its own planned threshold")
+		result.append([r.target, r.deploy_altitude, r.time, r.safe])
+	check(opening < 0.0 or player_opened_at >= 0.0, "Test did not reach player deployment")
+	return result
