@@ -216,7 +216,10 @@ func configure_ui() -> void:
 	g.home_button.add_theme_stylebox_override("hover", _flight_button_style(Color("ffe49b")))
 	g.home_button.add_theme_stylebox_override("pressed", _flight_button_style(Color("ffd181")))
 
+var flight_transform := Transform2D.IDENTITY
+
 func render() -> void:
+	flight_transform = Transform2D.IDENTITY
 	if g.duel.enabled and g.state == "podium":
 		g.duel.render(self)
 		return
@@ -287,6 +290,7 @@ func render() -> void:
 				jelly(Vector2(95 + i * 115, 748), i, true)
 		if g.state != "menu":
 			ink_box(Rect2(27, 215, 486, 355), CREAM, 24)
+	g.draw_set_transform(Vector2.ZERO)
 	if g.state == "results":
 		draw_landing_results()
 	elif flight:
@@ -296,9 +300,12 @@ func render() -> void:
 		ink_box(Rect2(24, 782, 492, 68), CREAM, 21)
 	if flight:
 		draw_landing_cards()
+	g.draw_set_transform_matrix(flight_transform)
 	draw_dust()
 	for p in g.particles:
 		g._star(p.pos + Vector2(0, g._ground_y()), 4, Color("edc270"))
+
+	g.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func draw_landing_results() -> void:
 	ink_box(Rect2(28, 135, 484, 110), CREAM, 24)
@@ -313,6 +320,7 @@ func landing_result_alpha(elapsed: float) -> float:
 	return smoothstep(0.0, 0.4, elapsed)
 
 func draw_landing_cards() -> void:
+	g.draw_set_transform_matrix(flight_transform)
 	var order: Array[int] = g._ranked()
 	for slot in g.active_slots():
 		if not g.racers[slot].done:
@@ -326,7 +334,12 @@ func draw_landing_cards() -> void:
 		text_at(Vector2(x, top + 20), ["1ST", "2ND", "3RD", "4TH"][rank], 23, Color(INK, alpha))
 		text_at(Vector2(x, top + 44), g.NAMES[slot], 12, Color(INK, alpha))
 		text_at(Vector2(x, top + 70), "%.2f s" % g.racers[slot].time, 20, Color(INK, alpha))
-		text_at(Vector2(x, top + 92), "+%d PTS" % g.POINTS[rank] if g.racers[slot].safe else "SPLAT! +0 PTS", 11, Color(INK, alpha))
+		var points_text: String = "+%d PTS" % g.POINTS[rank] if g.racers[slot].safe else "SPLAT! +0 PTS"
+		if g.duel.enabled:
+			points_text = "+1 WIN" if g.duel.winner_focus and slot == g.duel.focus_slot else ("SAFE LANDING" if g.racers[slot].safe else "SPLAT!")
+		text_at(Vector2(x, top + 92), points_text, 11, Color(INK, alpha))
+
+	g.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func flight_cloud_y(index: int) -> float:
 	# Use the same clamped camera height as the ground and world objects.
@@ -435,7 +448,7 @@ func jelly(feet: Vector2, i: int, flight: bool, hero: bool = false, size: float 
 			10: lean = snappedf(lean, 0.025)
 			11: feet.y += sin(g.animation_time * 2.3) * 4
 			12: lean += sin(g.animation_time * 2.8) * 0.035
-	var root := Transform2D(lean, Vector2.ONE * size, 0, feet)
+	var root := (flight_transform if flight else Transform2D.IDENTITY) * Transform2D(lean, Vector2.ONE * size, 0, feet)
 	var body_root := root * Transform2D(0, stretch, 0, Vector2.ZERO)
 	var chute: bool = hero or (flight and r.open and (not r.done or r.finish_age < 0.28))
 	var chute_deploy: float = float(r.deploy)
@@ -513,7 +526,7 @@ func jelly(feet: Vector2, i: int, flight: bool, hero: bool = false, size: float 
 	if crashed:
 		for k in range(3):
 			g._star(Vector2(cos(g.animation_time * 3 + k * 2.1) * 31, -79 + sin(g.animation_time * 3 + k * 2.1) * 6), 5, Color("efd07d"))
-	g.draw_set_transform_matrix(Transform2D.IDENTITY)
+	g.draw_set_transform_matrix(flight_transform if flight else Transform2D.IDENTITY)
 
 # Short glances with pauses read as reactions rather than constantly rolling eyes.
 func recap_gaze(rank: int, time: float) -> Vector2:
@@ -647,9 +660,9 @@ func chute_at(i: int, deploy: float, clock: float) -> void:
 
 
 func bird(pos: Vector2, phase: float) -> void:
-	g.draw_set_transform(pos, sin(phase) * 0.12, Vector2(1, 1 + sin(phase) * 0.12))
+	g.draw_set_transform_matrix(flight_transform * Transform2D(sin(phase) * 0.12, Vector2(1, 1 + sin(phase) * 0.12), 0.0, pos))
 	_sprite(props[2], Rect2(-15, -14, 30, 28))
-	g.draw_set_transform_matrix(Transform2D.IDENTITY)
+	g.draw_set_transform_matrix(flight_transform)
 
 func launch_platform(y: float) -> void:
 	# Hand-built candy-coloured sky dock; soles sit exactly on the deck.
@@ -724,12 +737,13 @@ func render_menu() -> void:
 	responsive_landscape(Rect2(0, 226, 540, 780))
 	g.draw_set_transform(Vector2(0, -g.responsive.extra_height * 0.5))
 	_sprite(menu_decor[0], Rect2(-30 - g.responsive.extra_width * 0.5, -12, 294, 142))
-	# Logo, character art, chooser and records have separate vertical bands.
-	_sprite(logo, Rect2(30, 34 + sin(t * 1.1) * 2, 480, 240))
-	g.draw_set_transform(Vector2(0, -g.responsive.extra_height * 0.25))
-	text_at(Vector2(270, 291), ("PLAYER %d • CHOOSE YOUR JELLY" % (g.duel.setup_player + 1)) if g.duel.enabled else "CHOOSE YOUR JELLY", 18 if g.duel.enabled else 20, INK)
-	text_at(Vector2(270, 315), "%s • %d / %d" % [g.CHUTE_NAMES[g.selected_chute], g.selected_chute + 1, g.CHUTE_NAMES.size()], 11, INK)
 	g.draw_set_transform(Vector2.ZERO)
+	var header: Dictionary = g.responsive.menu_header()
+	var logo_bounds: Rect2 = header.logo
+	logo_bounds.position.y += sin(t * 1.1) * 2
+	_sprite(logo, logo_bounds)
+	text_at(Vector2(270, header.title), ("PLAYER %d • CHOOSE YOUR JELLY" % (g.duel.setup_player + 1)) if g.duel.enabled else "CHOOSE YOUR JELLY", 18 if g.duel.enabled else 20, INK)
+	text_at(Vector2(270, header.subtitle), "%s • %d / %d" % [g.CHUTE_NAMES[g.selected_chute], g.selected_chute + 1, g.CHUTE_NAMES.size()], 11, INK)
 	var progress: float = clampf(g.carousel_time / g.CAROUSEL_DURATION, 0, 1)
 	var eased := 1.0 - pow(1.0 - progress, 3)
 	var bounce := sin(progress * PI) * 12.0
@@ -952,8 +966,8 @@ func draw_race_hud() -> void:
 	g.draw_set_transform(Vector2(0, -g.responsive.extra_height * 0.5))
 	# Aligned, fixed header. No gameplay labels share its visual lane.
 	ink_box(Rect2(20, 23, 146, 57), CREAM, 17)
-	text_at(Vector2(93, 39), "ROUND", 10, INK)
-	text_at(Vector2(93, 61), "%02d / %02d" % [g.round_number, 4 if g.duel.enabled else 3], 23, INK)
+	text_at(Vector2(93, 39), ("ROUND %d • JUMP %d/2" % [g.round_number, g.duel.jump_index + 1]) if g.duel.enabled else "ROUND", 10, INK)
+	text_at(Vector2(93, 61), ("%d : %d" % g.duel.scores) if g.duel.enabled else "%02d / 03" % g.round_number, 23, INK)
 	ink_box(Rect2(178, 23, 139, 57), CREAM, 17)
 	text_at(Vector2(247, 39), "RACE TIME", 10, INK)
 	text_at(Vector2(247, 61), "%05.2f" % g.race_time, 23, INK)
@@ -979,8 +993,22 @@ func draw_race_hud() -> void:
 	# Keep flight messages just above the action panel, below racer labels.
 	var status_top: float = g.action.position.y - 45.0
 	if g.finish_order.is_empty():
-		ink_box(Rect2(270 - status_width / 2, status_top, status_width, 29), status.color, 14)
-		text_at(Vector2(270, status_top + 14), status.text, 14, INK)
+		if g.duel.enabled and g.state in ["duel_ready", "countdown"]:
+			# Make the phone handoff unmistakable; the player is the primary message.
+			var handoff_top: float = g.action.position.y - 112.0
+			ink_box(Rect2(30, handoff_top, 480, 94), status.color, 22)
+			text_at(Vector2(270, handoff_top + 32), "PLAYER %d" % (g.duel.current_player + 1), 40, INK)
+			text_at(Vector2(270, handoff_top + 72), "YOUR TURN • SOLO JUMP" if g.duel.jump_index == 0 else "YOUR TURN • LEFT LANE", 17, INK)
+		else:
+			ink_box(Rect2(270 - status_width / 2, status_top, status_width, 29), status.color, 14)
+			text_at(Vector2(270, status_top + 14), status.text, 14, INK)
+	if g.duel.enabled and g.duel.winner_focus:
+		ink_box(Rect2(40, 112, 460, 78), CREAM, 20)
+		text_at(Vector2(270, 139), "PLAYER %d WINS!" % ((g.duel.current_player if g.duel.focus_slot == 0 else 1 - g.duel.current_player) + 1), 29, INK)
+		text_at(Vector2(270, 170), "PLAYER %d STILL FLYING ↑" % ((1 - g.duel.current_player if g.duel.focus_slot == 0 else g.duel.current_player) + 1), 15, INK)
+	if g.duel.enabled and g.duel.fast_forward and g.state == "race":
+		ink_box(Rect2(188, 206, 164, 32), CREAM, 12)
+		text_at(Vector2(270, 222), "FAST FORWARD ×%d" % int(g.duel.playback_speed()), 14, INK)
 	if g.state == "countdown" or g.jump_flash > 0:
 		draw_jump_countdown()
 
@@ -1027,6 +1055,8 @@ func draw_jump_countdown() -> void:
 			g._ellipse(Vector2(250 + k * 20, 307), Vector2(3, 3), color if k <= 3 - digit else CREAM)
 
 func reaction_for(i: int) -> String:
+	if g.duel.enabled and g.duel.winner_focus and i == g.duel.focus_slot:
+		return "champion"
 	if g.duel.enabled and g.state == "podium" and g.duel.tied():
 		return "champion"
 	if not g.racers[i].safe and g.state != "podium":
@@ -1074,8 +1104,6 @@ func render_celebration() -> void:
 		pill(Vector2(x, 531), g.NAMES[order[rank]], order[rank] == 0)
 	g.draw_set_transform_matrix(Transform2D.IDENTITY)
 	draw_results_table(order, final)
-	text_at(Vector2(270, 817), ("+%d CREDITS • TOURNAMENT COMPLETE" % g.tournament_reward) if final and g.tournament_paid else "CREDITS PAID AFTER ALL 3 ROUNDS", 13, INK)
-	text_at(Vector2(270, 842), "WINS %d   •   BEST %s" % [g.wins, g._time_text(g.best_time)] if final else "Soft landings score points. Pancakes score sympathy.", 12, INK)
 
 	if final:
 		draw_podium_credits(order)

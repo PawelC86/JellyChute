@@ -1,6 +1,8 @@
 extends RefCounted
 ## Pass-and-play tournament. Slot zero is always the human holding the phone.
 const REWARD := 30
+const WINS_REQUIRED := 3
+var starting_player := 0
 var game_ref: WeakRef
 var g: Node2D:
 	get: return game_ref.get_ref() as Node2D
@@ -21,6 +23,9 @@ var deploy_time := -1.0
 var accumulator := 0.0
 var reward_error := false
 var awaiting_ad := false
+var winner_focus := false
+var focus_slot := 1
+var fast_forward := false
 
 func _init(game: Node2D) -> void:
 	game_ref = weakref(game)
@@ -55,8 +60,10 @@ func sync_button() -> void:
 	mode_button.visible = g.state == "menu"
 	mode_button.texture_normal = mode_textures[1 if enabled else 0]
 	mode_button.tooltip_text = "2 PLAYERS — switch to 1 PLAYER" if enabled else "1 PLAYER — switch to 2 PLAYERS"
-	var extra: float = g.responsive.extra_height if g.responsive != null else 0.0
-	mode_button.position = Vector2(350, 16 - extra * 0.5)
+	var bounds: Rect2 = g.responsive.menu_header().mode
+	mode_button.position = bounds.position
+	mode_button.size = bounds.size
+	mode_button.pivot_offset = bounds.size * 0.5
 
 func toggle() -> void:
 	if g.state != "menu": return
@@ -93,8 +100,12 @@ func handle_action() -> bool:
 			chutes[setup_player] = g.selected_chute
 			if setup_player == 0:
 				setup_player = 1
-				if not g.owns_character(characters[1]): characters[1] = g.selected_character
-				if not g.owns_chute(chutes[1]): chutes[1] = g.selected_chute
+				var available_characters: Array = g.owned_characters.duplicate()
+				var available_chutes: Array = g.owned_chutes.duplicate()
+				available_characters.erase(characters[0])
+				available_chutes.erase(chutes[0])
+				characters[1] = available_characters[g.rng.randi_range(0, available_characters.size() - 1)] if not available_characters.is_empty() else characters[0]
+				chutes[1] = available_chutes[g.rng.randi_range(0, available_chutes.size() - 1)] if not available_chutes.is_empty() else chutes[0]
 				g.selected_character = characters[1]
 				g.selected_chute = chutes[1]
 				g._assign_characters()
@@ -119,6 +130,13 @@ func handle_action() -> bool:
 	return false
 
 func start() -> void:
+	var previous_starter: int = g.duel_last_starter
+	starting_player = g.rng.randi_range(0, 1) if previous_starter < 0 else 1 - previous_starter
+	g.duel_last_starter = starting_player
+	if g._save_record() != OK:
+		g.duel_last_starter = previous_starter
+		g.action.text = "RETRY TOURNAMENT SAVE"
+		return
 	scores.assign([0, 0])
 	safe_times.assign([0.0, 0.0])
 	history.clear()
@@ -135,7 +153,10 @@ func start() -> void:
 	prepare_jump()
 
 func prepare_jump() -> void:
-	var first: int = (g.round_number - 1) % 2
+	winner_focus = false
+	focus_slot = 1
+	fast_forward = false
+	var first: int = (starting_player + g.round_number - 1) % 2
 	current_player = first if jump_index == 0 else 1 - first
 	g.selected_character = characters[current_player]
 	g.selected_chute = chutes[current_player]
@@ -160,8 +181,39 @@ func prepare_jump() -> void:
 	g.toon_art.sync_ui()
 	g.queue_redraw()
 
+func update_winner_focus() -> void:
+	if jump_index != 1 or winner_focus: return
+	var first: Dictionary = attempts[1 - current_player]
+	if first.is_empty(): return
+	var active: Dictionary = g.racers[0]
+	if active.done and active.safe:
+		if not bool(first.safe) or roundi(float(active.time) * 100.0) < roundi(float(first.time) * 100.0):
+			winner_focus = true
+			focus_slot = 0
+			return
+	if not bool(first.safe) or not g.racers[1].done or not g.racers[1].safe: return
+	if roundi(float(active.flight_elapsed) * 100.0) > roundi(float(first.time) * 100.0):
+		winner_focus = true
+		focus_slot = 1
+
+func playback_speed() -> float:
+	# Every landing plays at normal speed, including the recorded opponent.
+	for slot in slots():
+		if not g.racers[slot].done and float(g.racers[slot].alt) <= 4.0:
+			return 1.0
+	var active: Dictionary = g.racers[0]
+	if active.done:
+		return 4.0 if jump_index == 1 and not g.racers[1].done else 1.0
+	# The deployment choice and inflation always run at normal speed.
+	if not active.open or float(active.deploy) < 1.0: return 1.0
+	if winner_focus: return 4.0
+	return 4.0 if float(active.speed) <= 2.5 else 1.0
+
 func advance(delta: float) -> void:
-	accumulator += delta
+	update_winner_focus()
+	var speed := playback_speed()
+	fast_forward = speed > 1.0
+	accumulator += delta * speed
 	while accumulator + 0.0000001 >= g.PHYSICS_STEP:
 		accumulator -= g.PHYSICS_STEP
 		for slot in slots():
@@ -182,6 +234,7 @@ func advance(delta: float) -> void:
 			if r.alt <= 0.0:
 				g._land(slot)
 				r.time = r.flight_elapsed
+		update_winner_focus()
 	# The HUD follows the actual active flights, including the final physics tick.
 	# Finished racers keep their elapsed time while landing results remain visible.
 	g.race_time = 0.0
@@ -197,15 +250,13 @@ func finish_jump() -> void:
 	history.append(attempts[current_player].duplicate(true))
 	if jump_index == 1:
 		var winner := compare_attempts(attempts[0], attempts[1])
-		for player in range(2):
-			if attempts[player].safe:
-				scores[player] += 10 if winner == -1 or winner == player else 7
-				safe_times[player] += float(attempts[player].time)
+		if winner >= 0:
+			scores[winner] += 1
 		g.rounds_completed += 1
 	if jump_index == 0:
 		jump_index = 1
 		prepare_jump()
-	elif g.round_number < 4:
+	elif maxi(scores[0], scores[1]) < WINS_REQUIRED:
 		g.round_number += 1
 		jump_index = 0
 		attempts = [{}, {}]
@@ -221,7 +272,7 @@ func compare_attempts(a: Dictionary, b: Dictionary) -> int:
 	return -1 if ta == tb else (0 if ta < tb else 1)
 
 func tied() -> bool:
-	return scores[0] == scores[1] and roundi(safe_times[0] * 100) == roundi(safe_times[1] * 100)
+	return scores[0] == scores[1]
 
 func podium_order() -> Array[int]:
 	if scores[0] != scores[1]:
@@ -231,7 +282,7 @@ func podium_order() -> Array[int]:
 	return [1, 0]
 
 func pay_reward() -> void:
-	if g.tournament_paid or history.size() != 8 or g.rounds_completed != 4: return
+	if g.tournament_paid or maxi(scores[0], scores[1]) != WINS_REQUIRED or history.size() != g.rounds_completed * 2 or jump_index != 1: return
 	var previous_career: int = g.career_points
 	var previous_ads: Dictionary = g.ads_data.duplicate(true)
 	var previous_session: int = g.ads.policy.session_count if g.ads != null else 0
@@ -306,7 +357,7 @@ func render_podium(art: RefCounted) -> void:
 		art.text_at(Vector2(x, top + 32), "1" if tied() else str(rank + 1), 29, art.INK)
 		art.jelly(Vector2(x, top), player, false, false, 1.35)
 		art.text_at(Vector2(x, 630), "PLAYER %d" % (player + 1), 23, art.INK)
-		art.text_at(Vector2(x, 662), "%d PTS" % scores[player], 25, art.INK)
+		art.text_at(Vector2(x, 662), "%d WINS" % scores[player], 25, art.INK)
 	art.ink_box(Rect2(50, 700, 440, 113), art.CREAM, 22)
 	art.text_at(Vector2(270, 739), "+30 CREDITS • TOURNAMENT COMPLETE" if not reward_error else "SAVE FAILED • TAP RETRY BELOW", 17, art.INK)
 	art.text_at(Vector2(270, 775), "WALLET: %d" % g.podium_displayed_credits(), 27, art.INK)

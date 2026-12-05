@@ -909,6 +909,7 @@ const SAVE_PASSWORD := "JellyChute:WobbleVault:2026:9c2f7a4e6d108b35"
 var save_path := "user://records.dat"
 var legacy_save_path := "user://records.cfg"
 var save_blocked := false
+var duel_last_starter := -1
 
 func _load_record() -> void:
 	var config := ConfigFile.new()
@@ -927,6 +928,7 @@ func _load_record() -> void:
 	else:
 		return
 	save_blocked = false
+	duel_last_starter = clampi(int(config.get_value("duel", "last_starter", -1)), -1, 1)
 	var stored_ads = config.get_value("ads", "data", {})
 	ads_data = stored_ads if stored_ads is Dictionary else {}
 	review_data.clear()
@@ -992,6 +994,7 @@ func _save_record() -> Error:
 	if save_blocked:
 		return ERR_FILE_CORRUPT
 	var config := ConfigFile.new()
+	config.set_value("duel", "last_starter", duel_last_starter)
 	config.set_value("ads", "data", ads_data)
 	config.set_value("settings", "sound_enabled", sound_enabled)
 	config.set_value("settings", "effects_volume", effects_volume)

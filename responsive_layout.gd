@@ -60,3 +60,14 @@ func apply_ui() -> void:
 func background_rect() -> Rect2:
 	var bounds := game.get_viewport_rect()
 	return Rect2(-game.position / game.scale, bounds.size / game.scale)
+
+# One shared top-anchored header keeps art and interactive controls in sync.
+func menu_header() -> Dictionary:
+	var room := clampf(extra_height / 180.0, 0.0, 1.0)
+	var top := -extra_height * 0.5
+	return {
+		"logo": Rect2(70 - 40 * room, top + 8 + 26 * room, 400 + 80 * room, 200 + 40 * room),
+		"mode": Rect2(190, top + 216 + 66 * room, 160, 64),
+		"title": top + 304 + 66 * room,
+		"subtitle": top + 328 + 66 * room,
+	}

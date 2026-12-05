@@ -13,8 +13,11 @@ class AdBridge extends RefCounted:
 	func prepareAd() -> void: pass
 	func prepareRewarded() -> void: pass
 func _initialize() -> void: call_deferred("run")
-func complete_match(game: Node2D) -> void:
+func complete_match(game: Node2D, fail_reward: bool = false) -> void:
 	game.duel.start()
+	if fail_reward: game.save_path = "user://missing-duel-ad-flow-dir/save.dat"
+	game.duel.scores.assign([3, 1])
+	game.duel.jump_index = 1
 	game.round_number = 4
 	game.rounds_completed = 4
 	game.duel.history.clear()
@@ -90,8 +93,7 @@ func run() -> void:
 	assert(game.ads.policy.session_count == 4 and game.credits == 120)
 	# Failed reward save must roll back both the credit and tournament counters.
 	var good_path: String = game.save_path
-	game.save_path = "user://missing-duel-ad-flow-dir/save.dat"
-	complete_match(game)
+	complete_match(game, true)
 	assert(game.duel.reward_error and game.ads.policy.session_count == 4 and game.credits == 120)
 	game.save_path = good_path
 	game._action()
